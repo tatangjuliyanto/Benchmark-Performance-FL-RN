@@ -13,6 +13,20 @@ import xml.etree.ElementTree as ET
 SCHEMA = "sysmon-process"
 TRACE_PATH = [""]
 
+# Instruments melaporkan %CPU per-core (0-600% pada perangkat 6 core), sedangkan
+# Android Studio memakai skala 0-100%. Jumlah core dipakai untuk menyetarakannya.
+# Semua iPhone sejak A11 (2017) memakai 6 core.
+IOS_CORES = {
+    "iPhone XR": 6, "iPhone XS": 6, "iPhone XS Max": 6,
+    "iPhone X": 6, "iPhone 8": 6, "iPhone 8 Plus": 6,
+    "iPhone 11": 6, "iPhone 11 Pro": 6, "iPhone 11 Pro Max": 6,
+    "iPhone 12": 6, "iPhone 12 mini": 6, "iPhone 12 Pro": 6, "iPhone 12 Pro Max": 6,
+    "iPhone 13": 6, "iPhone 13 mini": 6, "iPhone 13 Pro": 6, "iPhone 13 Pro Max": 6,
+    "iPhone 14": 6, "iPhone 14 Plus": 6, "iPhone 14 Pro": 6, "iPhone 14 Pro Max": 6,
+    "iPhone 15": 6, "iPhone 15 Plus": 6, "iPhone 15 Pro": 6, "iPhone 15 Pro Max": 6,
+    "iPhone SE (2nd generation)": 6, "iPhone SE (3rd generation)": 6,
+}
+
 
 def available_schemas(trace: str) -> list:
     proc = subprocess.run(
@@ -33,6 +47,31 @@ def wrong_template(trace: str) -> str:
         "  xcrun xctrace record --template \"Activity Monitor\" \\\n"
         "    --device <UDID> --attach <NamaProses> \\\n"
         "    --time-limit 8m --output raw/<KODE-SESI>.trace"
+    )
+
+
+def device_model(trace: str) -> str:
+    """Model perangkat iOS yang tercatat di dalam trace, mis. 'iPhone XR'."""
+    proc = subprocess.run(
+        ["xcrun", "xctrace", "export", "--input", trace, "--toc"],
+        capture_output=True,
+    )
+    for attrs in re.findall(r"<device ([^>]*)>", proc.stdout.decode(errors="replace")):
+        if 'platform="iOS"' in attrs:
+            m = re.search(r'model="([^"]*)"', attrs)
+            if m:
+                return m.group(1)
+    return ""
+
+
+def resolve_cores(trace: str) -> tuple:
+    """Jumlah core perangkat, dibaca otomatis dari trace."""
+    model = device_model(trace)
+    if model in IOS_CORES:
+        return IOS_CORES[model], model
+    sys.exit(
+        f"Jumlah core untuk perangkat '{model or 'tidak dikenal'}' belum diketahui.\n"
+        "Jalankan ulang dengan jumlah core perangkat, mis: --cores 6"
     )
 
 
@@ -88,14 +127,20 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("trace")
     ap.add_argument("--process", required=True, help='Nama proses, mis. "Runner" (Flutter iOS)')
-    ap.add_argument("--cores", type=int, default=1,
-                    help="Bagi %%CPU dengan jumlah core agar skalanya 0-100%% seperti Android Studio "
-                         "(iPhone XR: 6). Default 1 = apa adanya dari Instruments.")
+    ap.add_argument("--cores", default="auto",
+                    help="Jumlah core untuk menormalkan %%CPU ke skala 0-100%% seperti Android "
+                         "Studio. Default 'auto' membacanya dari model perangkat di dalam trace. "
+                         "Isi angka untuk menimpa, atau 1 untuk nilai apa adanya dari Instruments.")
     ap.add_argument("--run", type=int, default=1)
     ap.add_argument("--csv", help="Tulis sampel mentah ke file CSV")
     args = ap.parse_args()
 
     TRACE_PATH[0] = args.trace
+    if args.cores == "auto":
+        cores, model = resolve_cores(args.trace)
+        asal = f"otomatis dari {model}"
+    else:
+        cores, asal = int(args.cores), "diisi manual"
     rows = parse(export_table(args.trace, args.run))
     target = args.process.lower()
 
@@ -107,7 +152,7 @@ def main():
         cpu, mem, t = r.get("cpu-percent")[0], r.get("memory-physical-footprint")[0], r.get("time")[0]
         if cpu is None or mem is None or t is None:
             continue
-        samples.append((int(t) / 1e9, float(cpu) / args.cores, int(mem) / 1024 / 1024))
+        samples.append((int(t) / 1e9, float(cpu) / cores, int(mem) / 1024 / 1024))
 
     if not samples:
         names = sorted({(r.get("process", (None, None))[1] or "").split(" (")[0] for r in rows})
@@ -125,7 +170,8 @@ def main():
                 f.write(f"{t - t0:.3f},{c:.2f},{m:.2f}\n")
 
     print(f"trace         : {args.trace}")
-    print(f"proses        : {args.process}   (skala CPU dibagi {args.cores} core)")
+    print(f"proses        : {args.process}")
+    print(f"skala CPU     : dibagi {cores} core ({asal})")
     print(f"sampel        : {len(samples)}   durasi {samples[-1][0] - t0:.1f} s\n")
     print(f"cpu_avg       : {sum(cpu) / len(cpu):.2f} %")
     print(f"cpu_max       : {max(cpu):.2f} %")

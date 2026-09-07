@@ -94,11 +94,18 @@ berdasarkan nama proses.
 
 ## Skala CPU
 
-Script Android membagi `%CPU` dengan jumlah core (8) supaya skalanya 0-100%
-seperti grafik Android Studio. Untuk iOS, cek `cpu_max` di sesi pertama: kalau
-tidak pernah lewat 100% biarkan apa adanya, kalau tembus jalankan ulang
-`trace-average.py` dengan `--cores 6` (iPhone XR punya 6 core). Tulis konvensi
-yang dipakai di bab metodologi.
+Android Studio Profiler memakai skala 0-100%, sedangkan `top` dan Instruments
+sama-sama melaporkan %CPU per-core (0-800% di Realme 6 Pro, 0-600% di iPhone XR).
+Normalisasinya berjalan otomatis di kedua sisi, tidak ada yang perlu diisi manual:
+
+- Android — `sample-android.sh` membaca jumlah core lewat `adb shell nproc`.
+- iOS — `trace-average.py` membaca model perangkat dari dalam file `.trace`.
+
+Kalau perangkatnya belum terdaftar, script berhenti dan meminta `--cores` diisi,
+bukan diam-diam memakai angka yang keliru.
+
+Untuk bab metodologi: nilai %CPU pada kedua platform dinormalisasi terhadap
+jumlah core perangkat agar setara dengan skala 0-100% pada Android Studio Profiler.
 
 ## Setelah semua sesi selesai
 
@@ -150,9 +157,10 @@ Profiler. Aplikasi harus sudah berjalan sebelum script dijalankan.
 **`trace-average.py <file.trace> --process <nama> [--csv <output>] [--cores N]`**
 Mengekspor tabel `sysmon-process` dari file `.trace` Instruments, mengambil
 kolom `% CPU` dan `Memory` (physical footprint) milik proses yang dipilih, lalu
-menulisnya ke CSV dengan format yang sama seperti versi Android. Kalau trace
-direkam dengan template yang salah, script menyebutkan tabel apa saja yang ada
-dan cara merekam ulang.
+menulisnya ke CSV dengan format yang sama seperti versi Android. Jumlah core
+dibaca otomatis dari model perangkat di dalam trace; `--cores` hanya dipakai
+kalau ingin menimpanya. Kalau trace direkam dengan template yang salah, script
+menyebutkan tabel apa saja yang ada dan cara merekam ulang.
 
 **`summarize.sh <file.csv> [--row]`**
 Menghitung ringkasan satu sesi: `cpu_avg`, `cpu_max`, `mem_avg`, `mem_max`,
