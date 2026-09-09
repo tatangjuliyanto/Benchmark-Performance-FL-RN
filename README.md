@@ -57,13 +57,14 @@ Identitas aplikasi:
 
 # 3. pemanasan: 3 pencarian dummy di luar daftar 33, lalu diam 30 detik
 
-# 4. mulai sampling
-./sample-android.sh com.example.thesis_app FL-AND-SEARCH-R1 480
+# 4. mulai sampling (240 = batas atas, bukan target)
+./sample-android.sh com.example.thesis_app FL-AND-SEARCH-R1 240
 
-# 5. jalankan 33 iterasi:
-#    kosongkan kolom > ketik kata kunci > Enter > tunggu hasil > diam 5 detik
+# 5. jalankan 33 iterasi (lihat bagian Ritme iterasi)
 
-# 6. hitung rata-rata
+# 6. Ctrl-C SEGERA setelah iterasi ke-33 selesai
+
+# 7. hitung rata-rata
 ./summarize.sh data/FL-AND-SEARCH-R1.csv
 ```
 
@@ -81,7 +82,9 @@ Allocations) tidak menghasilkan tabel `sysmon-process` yang berisi `% CPU` dan
 # 3. rekam (jalankan 33 iterasi selama perekaman berlangsung)
 xcrun xctrace record --template "Activity Monitor" \
   --device 00008020-001C682911E2002E --attach Runner \
-  --time-limit 8m --output raw/FL-IOS-SEARCH-R1.trace
+  --time-limit 5m --output raw/FL-IOS-SEARCH-R1.trace
+
+# Ctrl-C SEGERA setelah iterasi ke-33 selesai, jangan tunggu batas waktu habis
 
 # 4. olah jadi CSV, lalu hitung rata-rata dengan script yang sama
 ./trace-average.py raw/FL-IOS-SEARCH-R1.trace --process Runner \
@@ -91,6 +94,40 @@ xcrun xctrace record --template "Activity Monitor" \
 
 Kalau `--attach` gagal, ganti dengan `--all-processes`; parser tetap memfilter
 berdasarkan nama proses.
+
+## Ritme iterasi
+
+`cpu_avg` dihitung atas seluruh jendela perekaman termasuk waktu diam, jadi
+setiap detik idle menekan angkanya ke bawah. Ritme yang seragam antar sesi
+lebih penting daripada ritme yang lambat.
+
+Untuk tiap kata kunci:
+
+```
+kosongkan kolom -> ketik kata kunci -> Enter -> TUNGGU hasil tampil -> jeda 2 detik
+```
+
+Menunggu hasil tampil wajib, bukan opsional. Flutter membatalkan request
+pencarian yang masih berjalan saat ada pencarian baru sedangkan React Native
+tidak, jadi mengetik sebelum hasil muncul mengukur perilaku pembatalan request,
+bukan performa framework.
+
+Jeda 2 detik menjaga tiap iterasi tertangkap minimal 2-3 sampel (sampling
+berjalan 1 Hz) dan memberi waktu pembacaan memori stabil. Satu sesi jadi
+sekitar 130 detik.
+
+Aturan lain:
+
+- Hentikan perekaman segera setelah iterasi ke-33. Idle di ekor rekaman
+  mengencerkan `cpu_avg`.
+- Jangan menggulir daftar, jangan membuka detail artikel.
+- Kalau salah ketik, batalkan sesi dan ulang dari awal, jangan menambal di tengah.
+- Sesi berpasangan (Flutter vs React Native pada skenario yang sama) durasinya
+  harus mirip. Selisih lebih dari 15% berarti ritmenya tidak konsisten dan
+  sebaiknya diulang.
+
+Skenario sorting: cari `teknologi` sekali (tidak dihitung), lalu putar
+Paling relevan -> Terbaru -> Terlama sebanyak 11 siklus = 33 iterasi.
 
 ## Skala CPU
 
