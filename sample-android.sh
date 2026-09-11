@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
-# Rekam CPU & memori aplikasi Android tiap 1 detik ke data/<sesi>.csv
+# Rekam CPU & memori aplikasi Android tiap 1 detik ke data/<kode-ulangan>.csv
 #
-# Pakai: ./sample-android.sh <package> <kode-sesi> [durasi-detik]
-# Contoh: ./sample-android.sh com.example.thesis_app FL-AND-SEARCH-R1 480
+# Satu pemanggilan = satu ulangan = satu operasi (satu kata kunci, atau satu
+# penggantian opsi urutan). Hentikan dengan Ctrl-C begitu operasinya selesai.
+#
+# Pakai: ./sample-android.sh <package> <kode-ulangan> [durasi-detik]
+# Contoh: ./sample-android.sh com.example.thesis_app FL-AND-SEARCH-01 60
 set -euo pipefail
 
 PKG="${1:?package wajib diisi, mis. com.example.thesis_app}"
-SESI="${2:?kode sesi wajib diisi, mis. FL-AND-SEARCH-R1}"
-DUR="${3:-480}"
+SESI="${2:?kode ulangan wajib diisi, mis. FL-AND-SEARCH-01}"
+DUR="${3:-60}"
 
 mkdir -p data
 OUT="data/${SESI}.csv"
@@ -18,7 +21,7 @@ PID=$(adb shell pidof "$PKG" | tr -d '\r' | awk '{print $1}')
 
 echo "detik,cpu_persen,mem_mb" > "$OUT"
 echo "Merekam $PKG (pid $PID, $CORES core) -> $OUT selama ${DUR}s"
-echo "Mulai jalankan 33 iterasi sekarang. Ctrl-C untuk berhenti lebih awal."
+echo "Jalankan SATU operasi sekarang, lalu Ctrl-C begitu hasilnya tampil."
 
 for ((t = 1; t <= DUR; t++)); do
   raw=$(adb shell "top -n 1 -b -p $PID -o %CPU" 2>/dev/null | tail -1 | tr -d '\r' | awk '{print $1}')
@@ -32,4 +35,4 @@ for ((t = 1; t <= DUR; t++)); do
   sleep 1
 done
 
-printf '\n\nSelesai. Hitung rata-rata: ./summarize.sh %s\n' "$OUT"
+printf '\n\nSelesai: %s\n' "$OUT"
