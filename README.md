@@ -165,7 +165,8 @@ berdasarkan nama proses.
 
 ## Aturan yang berlaku di semua ulangan
 
-- Satu ulangan memuat **tepat satu operasi**. Jangan menggabungkan dua.
+- Satu ulangan memuat **tepat satu unit pengukuran**: satu pencarian untuk
+  skenario search, atau satu siklus tiga opsi urutan untuk skenario sorting.
 - Tunggu hasil selesai tampil sebelum menghentikan perekaman. Flutter membatalkan
   request pencarian yang masih berjalan sedangkan React Native tidak, jadi
   memotong terlalu cepat mengukur perilaku pembatalan request, bukan performa.
