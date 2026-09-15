@@ -167,10 +167,13 @@ berdasarkan nama proses.
 
 - Satu ulangan memuat **tepat satu unit pengukuran**: satu pencarian untuk
   skenario search, atau satu siklus tiga opsi urutan untuk skenario sorting.
-- Tunggu hasil selesai tampil sebelum menghentikan perekaman. Flutter membatalkan
-  request pencarian yang masih berjalan sedangkan React Native tidak, jadi
-  memotong terlalu cepat mengukur perilaku pembatalan request, bukan performa.
-- Jangan menggulir daftar, jangan membuka detail artikel.
+- Tunggu hasil selesai tampil sebelum menghentikan perekaman. Kedua aplikasi
+  membatalkan request yang masih berjalan begitu ada permintaan baru — Flutter
+  lewat `CancelToken` Dio, React Native lewat `AbortController` — jadi memotong
+  terlalu cepat mengukur perilaku pembatalan, bukan performa penyelesaian tugas.
+- Jangan menggulir daftar, jangan membuka detail artikel. Keduanya memuat
+  halaman berikutnya saat digulir mendekati akhir daftar, sehingga menggulir
+  menambah satu request API yang tidak ada di ulangan lain.
 - Kalau salah ketik atau salah opsi, hapus file CSV-nya dan ulangi ulangan itu.
 - Restart perangkat wajib di setiap ulangan. Inilah yang membuat 33 ulangan
   saling bebas dan boleh diuji secara statistik.
