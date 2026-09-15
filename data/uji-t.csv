@@ -1,0 +1,5 @@
+platform,skenario,metrik,satuan,n_flutter,n_rn,mean_flutter,mean_rn,selisih,t,df,p,cohens_d,besar_efek,signifikan_p05
+Android,Search,cpu_avg,%,33,33,1.17,5.87,+4.70,-32.884,36.8,<0.001,-8.10,besar,ya
+Android,Search,mem_avg,MB,33,33,208.51,127.06,-81.45,24.417,34.1,<0.001,6.01,besar,ya
+Android,Sorting,cpu_avg,%,33,33,1.72,6.76,+5.04,-23.708,35.0,<0.001,-5.84,besar,ya
+Android,Sorting,mem_avg,MB,33,33,232.50,133.74,-98.76,51.535,53.2,<0.001,12.69,besar,ya

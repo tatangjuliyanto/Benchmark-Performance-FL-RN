@@ -1,9 +1,0 @@
-sesi,app,platform,skenario,sampel,cpu_avg,cpu_max,mem_avg,mem_max,mem_awal,mem_akhir,mem_growth
-FL-AND-SEARCH-R1,Flutter,Android,Search,168,1.61,7.14,244.17,275.53,184.37,257.97,73.60
-FL-AND-SORT-R1,Flutter,Android,Sorting,104,1.30,4.01,254.94,261.30,255.09,255.50,0.41
-FL-IOS-SEARCH-R1,Flutter,iOS,Search,249,4.04,7.84,81.82,97.13,68.78,91.88,23.10
-FL-IOS-SORT-R1,Flutter,iOS,Sorting,106,3.03,6.27,89.08,94.14,87.75,82.77,-4.98
-RN-AND-SEARCH-R1,React Native,Android,Search,222,6.49,22.25,166.43,182.96,153.43,162.72,9.29
-RN-AND-SORT-R1,React Native,Android,Sorting,105,8.04,19.62,167.65,176.28,169.48,162.62,-6.86
-RN-IOS-SEARCH-R1,React Native,iOS,Search,271,10.65,30.46,43.81,61.38,35.88,43.47,7.59
-RN-IOS-SORT-R1,React Native,iOS,Sorting,94,14.55,27.94,44.57,48.50,48.30,44.64,-3.66

@@ -76,17 +76,30 @@ Urutannya tetap dan dipakai identik di seluruh sel. Nomor kata kunci = nomor ula
 **Search** — ulangan ke-`NN` memakai kata kunci nomor `NN`. Jendela pengukuran
 memuat satu pencarian.
 
-**Sorting** — ulangan ke-`NN` memakai kata kunci nomor `NN` sebagai penyiapan,
-lalu menerapkan satu opsi urutan yang berputar:
+**Sorting** — ulangan ke-`NN` memakai kata kunci nomor `NN` sebagai penyiapan.
+Pencarian penyiapan dilakukan **sebelum** perekaman dimulai. Setelah hasil tampil
+dan perekaman berjalan, ketiga opsi urutan diputar satu kali berurutan:
 
-| Sisa bagi `NN` ÷ 3 | Opsi urutan |
-|---|---|
-| 1 (ulangan 01, 04, 07, …) | Paling relevan |
-| 2 (ulangan 02, 05, 08, …) | Terbaru |
-| 0 (ulangan 03, 06, 09, …) | Terlama |
+```
+Paling relevan -> Terbaru -> Terlama
+```
 
-Tiap opsi urutan mendapat 11 ulangan. Pencarian penyiapan dilakukan **sebelum**
-perekaman dimulai, sehingga jendela pengukuran hanya memuat operasi pengurutan.
+Jadi setiap ulangan memuat siklus lengkap ketiga opsi, dan ketiganya sama-sama
+mendapat 33 pengamatan. Alasan memilih cara ini dibanding satu opsi per ulangan:
+
+- Satu operasi pengurutan hanya berlangsung 1-2 detik. Dengan sampling 1 Hz,
+  mengukur satu opsi saja hanya menghasilkan 2-3 sampel per ulangan — terlalu
+  sedikit untuk rata-rata yang stabil. Siklus tiga opsi memperpanjang jendela
+  menjadi sekitar 10-13 detik.
+- Ketiga opsi berada dalam ulangan yang sama, sehingga kondisi perangkat untuk
+  ketiganya identik. Tidak ada opsi yang kebetulan mendapat ulangan berkondisi
+  lebih baik.
+- Lebih sederhana dijalankan, tidak ada tabel rotasi yang harus dilacak.
+
+Konsekuensinya: **jangan membandingkan besaran skenario search dengan sorting
+secara langsung**, karena jendela sorting memuat tiga operasi sedangkan search
+hanya satu. Perbandingan yang sah adalah Flutter lawan React Native di dalam
+skenario yang sama.
 
 ## Syarat sebelum mengukur
 
@@ -116,7 +129,8 @@ adb reboot && adb wait-for-device && sleep 45
 
 # 6. jalankan SATU operasi:
 #    search  -> ketik kata kunci nomor NN, Enter, tunggu hasil tampil
-#    sorting -> ketuk opsi urutan sesuai tabel, tunggu daftar selesai dirender
+#    sorting -> ketuk Paling relevan, tunggu render; Terbaru, tunggu render;
+#               Terlama, tunggu render
 
 # 7. Ctrl-C segera setelah hasil tampil
 
