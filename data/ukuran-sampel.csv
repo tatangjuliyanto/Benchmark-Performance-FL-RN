@@ -1,0 +1,15 @@
+app,platform,skenario,metrik,satuan,n,mean,sd,margin_of_error,presisi_relatif_persen,n_untuk_presisi_10persen,n_untuk_presisi_5persen
+Flutter,Android,Search,cpu_avg,%,33,1.17,0.22,0.077,6.6,16,56
+Flutter,Android,Search,mem_avg,MB,33,208.51,3.43,1.216,0.6,2,2
+Flutter,Android,Sorting,cpu_avg,%,33,1.72,0.26,0.092,5.3,11,38
+Flutter,Android,Sorting,mem_avg,MB,33,232.50,9.37,3.324,1.4,2,4
+React Native,Android,Search,cpu_avg,%,33,5.87,0.79,0.281,4.8,10,31
+React Native,Android,Search,mem_avg,MB,33,127.06,18.85,6.685,5.3,11,37
+React Native,Android,Sorting,cpu_avg,%,33,6.76,1.19,0.423,6.3,15,51
+React Native,Android,Sorting,mem_avg,MB,33,133.74,5.77,2.046,1.5,2,5
+
+platform,skenario,metrik,cohens_d,n_minimum_daya80,n_dipakai,status
+Android,Search,cpu_avg,-8.10,2,33,memadai
+Android,Search,mem_avg,6.01,2,33,memadai
+Android,Sorting,cpu_avg,-5.84,2,33,memadai
+Android,Sorting,mem_avg,12.69,2,33,memadai
