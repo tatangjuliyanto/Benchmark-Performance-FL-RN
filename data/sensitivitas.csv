@@ -1,0 +1,16 @@
+app,platform,skenario,metrik,satuan,pencilan,n_dengan,mean_dengan,sd_dengan,cv_dengan,n_tanpa,mean_tanpa,sd_tanpa,cv_tanpa,mean_pembanding,rasio_dengan,rasio_tanpa
+Flutter,Android,Search,CPU,%,FL-AND-SEARCH-11 FL-AND-SEARCH-19 FL-AND-SEARCH-32,33,1.17,0.22,18.6,30,1.15,0.16,14.3,5.87,5.02,5.11
+Flutter,Android,Sorting,CPU,%,FL-AND-SORT-01 FL-AND-SORT-06,33,1.72,0.26,15.0,31,1.75,0.22,12.5,6.76,3.93,3.85
+Flutter,Android,Sorting,Memori,MB,FL-AND-SORT-03 FL-AND-SORT-11,33,232.50,9.37,4.0,31,232.56,7.58,3.3,133.74,0.58,0.58
+Flutter,iOS,Search,CPU,%,FL-IOS-SEARCH-02,33,2.62,0.34,12.9,32,2.65,0.30,11.5,4.91,1.87,1.85
+Flutter,iOS,Search,Memori,MB,FL-IOS-SEARCH-15,33,68.05,1.01,1.5,32,67.97,0.93,1.4,24.07,0.35,0.35
+Flutter,iOS,Sorting,CPU,%,FL-IOS-SORT-19 FL-IOS-SORT-25 FL-IOS-SORT-28,33,2.00,0.22,10.9,30,1.98,0.16,8.0,6.82,3.41,3.45
+Flutter,iOS,Sorting,Memori,MB,FL-IOS-SORT-06,33,75.78,2.04,2.7,32,75.61,1.80,2.4,35.09,0.46,0.46
+React Native,Android,Search,CPU,%,RN-AND-SEARCH-07,33,5.87,0.79,13.5,32,5.80,0.70,12.1,1.17,0.20,0.20
+React Native,Android,Search,Memori,MB,RN-AND-SEARCH-01 RN-AND-SEARCH-05,33,127.06,18.85,14.8,31,123.72,13.62,11.0,208.51,1.64,1.69
+React Native,Android,Sorting,CPU,%,RN-AND-SORT-20 RN-AND-SORT-31,33,6.76,1.19,17.7,31,6.56,0.92,14.1,1.72,0.25,0.26
+React Native,Android,Sorting,Memori,MB,RN-AND-SORT-29 RN-AND-SORT-32,33,133.74,5.77,4.3,31,134.57,4.89,3.6,232.50,1.74,1.73
+React Native,iOS,Search,CPU,%,RN-IOS-SEARCH-01 RN-IOS-SEARCH-19,33,4.91,0.53,10.9,31,4.79,0.27,5.7,2.62,0.53,0.55
+React Native,iOS,Search,Memori,MB,RN-IOS-SEARCH-02 RN-IOS-SEARCH-19,33,24.07,0.34,1.4,31,24.07,0.29,1.2,68.05,2.83,2.83
+React Native,iOS,Sorting,CPU,%,RN-IOS-SORT-19,33,6.82,0.81,11.9,32,6.77,0.76,11.3,2.00,0.29,0.30
+React Native,iOS,Sorting,Memori,MB,RN-IOS-SORT-15,33,35.09,0.67,1.9,32,35.04,0.62,1.8,75.78,2.16,2.16
