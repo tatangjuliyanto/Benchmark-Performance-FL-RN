@@ -5,7 +5,7 @@ set -euo pipefail
 
 OUT="data/rekap.csv"
 TMP="$(mktemp)"
-echo "sesi,app,platform,skenario,sampel,cpu_avg,cpu_max,mem_avg,mem_max,mem_awal,mem_akhir,mem_growth" > "$TMP"
+echo "sesi,app,platform,skenario,sampel,cpu_avg,cpu_max,cpu_min,mem_avg,mem_max,mem_min,mem_awal,mem_akhir,mem_growth" > "$TMP"
 
 shopt -s nullglob
 found=0

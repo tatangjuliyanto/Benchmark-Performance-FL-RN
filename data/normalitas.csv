@@ -1,0 +1,17 @@
+app,platform,skenario,metrik,W,p_value,keterangan
+Flutter,Android,Search,CPU,0.9258,2.6610E-02,NN
+Flutter,Android,Search,Memori,0.9467,1.0673E-01,N
+React Native,Android,Search,CPU,0.9682,4.3134E-01,N
+React Native,Android,Search,Memori,0.6304,6.7244E-08,NN
+Flutter,Android,Sorting,CPU,0.9611,2.7809E-01,N
+Flutter,Android,Sorting,Memori,0.9484,1.1937E-01,N
+React Native,Android,Sorting,CPU,0.9185,1.6616E-02,NN
+React Native,Android,Sorting,Memori,0.9364,5.3319E-02,N
+Flutter,iOS,Search,CPU,0.9815,8.3025E-01,N
+Flutter,iOS,Search,Memori,0.9137,1.2288E-02,NN
+React Native,iOS,Search,CPU,0.7338,2.2175E-06,NN
+React Native,iOS,Search,Memori,0.9824,8.5609E-01,N
+Flutter,iOS,Sorting,CPU,0.9643,3.4134E-01,N
+Flutter,iOS,Sorting,Memori,0.9121,1.1110E-02,NN
+React Native,iOS,Sorting,CPU,0.9583,2.3152E-01,N
+React Native,iOS,Sorting,Memori,0.9712,5.1338E-01,N
