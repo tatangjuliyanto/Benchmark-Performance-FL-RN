@@ -27,8 +27,11 @@ benchmark/
   trace-average.py     olah .trace iOS             -> data/<kode>.csv
   summarize.sh         ringkasan satu ulangan      (Android & iOS)
   rekap.sh             gabung semua ulangan        -> data/rekap.csv
-  agregat.py           statistik + uji t per sel   -> data/agregat.csv, data/uji-t.csv
-  data/                CSV hasil
+  uji-statistik.py     analisis statistik lengkap  -> data/Analisis-Statistik.xlsx
+  boxplot.py           gambar boxplot              -> figur/*.svg
+  tulis_xlsx.py        penulis .xlsx tanpa pustaka luar (dipakai uji-statistik.py)
+  data/                CSV per ulangan + workbook hasil
+  figur/               boxplot SVG
   raw/                 file .trace Instruments
   screenshot/          bukti visual profiler
 ```
@@ -183,14 +186,15 @@ berdasarkan nama proses.
 ## Setelah ulangan terkumpul
 
 ```bash
-./rekap.sh      # satu baris per ulangan  -> data/rekap.csv
-./agregat.py    # statistik per sel       -> data/agregat.csv + data/uji-t.csv
+./rekap.sh          # satu baris per ulangan -> data/rekap.csv
+./uji-statistik.py  # analisis statistik     -> data/Analisis-Statistik.xlsx
+./boxplot.py        # gambar boxplot         -> figur/*.svg
 ```
 
 `rekap.sh` menampilkan jumlah ulangan tiap sel dan menandai yang belum genap 33,
 jadi aman dijalankan kapan saja untuk memantau kemajuan.
 
-`agregat.py` menghasilkan dua tabel:
+`uji-statistik.py` menghasilkan lima sheet:
 
 - **agregat.csv** — per sel: `n`, rata-rata, simpangan baku, dan selang
   kepercayaan 95% untuk CPU dan memori

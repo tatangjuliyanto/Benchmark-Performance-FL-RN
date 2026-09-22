@@ -2,9 +2,12 @@
 """Analisis statistik mengikuti metodologi Ahsan & Fatwanto (JOIV 2026).
 
 Menghasilkan tiga tabel yang sepadan dengan paper rujukan:
-  data/deskriptif.csv      - Mean, Standard Deviation, Margin of Error   (Tabel II)
-  data/normalitas.csv      - Uji normalitas Shapiro-Wilk                 (Tabel III)
-  data/uji-berpasangan.csv - Paired t-test, Wilcoxon, Cohen's d, power   (Tabel V-VII)
+  data/Analisis-Statistik.xlsx berisi lima sheet:
+    Deskriptif      - Mean, Standard Deviation, Margin of Error, CV   (Tabel II)
+    Normalitas      - Uji normalitas Shapiro-Wilk                     (Tabel III)
+    Boxplot         - ringkasan lima angka dan pencilan               (Gambar 4-6)
+    UjiBerpasangan  - Paired t-test, Wilcoxon, Cohen's d, power       (Tabel V-VII)
+    Korelasi        - Pearson dan Spearman                            (Tabel VIII)
 
 Data Flutter dan React Native dipasangkan berdasarkan nomor ulangan, karena
 ulangan ke-NN pada kedua framework memakai kata kunci yang sama. Pemasangan ini
@@ -19,6 +22,8 @@ import math
 import os
 import sys
 from collections import defaultdict
+
+from tulis_xlsx import Sheet, tulis_xlsx
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 SUMBER = os.path.join(BASE, "data", "rekap.csv")
@@ -257,6 +262,66 @@ def margin_of_error(v):
 
 
 # ===================================================================
+# Ringkasan lima angka dan korelasi
+# ===================================================================
+def kuartil(v, q):
+    """Persentil dengan interpolasi linear, sama dengan QUARTILE.INC Excel."""
+    x = sorted(v)
+    if len(x) == 1:
+        return x[0]
+    pos = (len(x) - 1) * q
+    bawah = int(math.floor(pos))
+    atas = min(bawah + 1, len(x) - 1)
+    return x[bawah] + (pos - bawah) * (x[atas] - x[bawah])
+
+
+def lima_angka(v):
+    """Kembalikan (min, Q1, median, Q3, max, IQR, batas bawah, batas atas, pencilan)."""
+    q1, q2, q3 = kuartil(v, 0.25), kuartil(v, 0.50), kuartil(v, 0.75)
+    iqr = q3 - q1
+    bb, ba = q1 - 1.5 * iqr, q3 + 1.5 * iqr
+    pencilan = [x for x in v if x < bb or x > ba]
+    return min(v), q1, q2, q3, max(v), iqr, bb, ba, pencilan
+
+
+def _r_ke_p(r, n):
+    if n <= 2 or abs(r) >= 1:
+        return 0.0 if abs(r) >= 1 else float("nan")
+    t = r * math.sqrt((n - 2) / (1 - r * r))
+    return t_p_dua_sisi(t, n - 2)
+
+
+def pearson(a, b):
+    n = len(a)
+    ma, mb = sum(a) / n, sum(b) / n
+    pa = sum((x - ma) * (y - mb) for x, y in zip(a, b))
+    qa = math.sqrt(sum((x - ma) ** 2 for x in a) * sum((y - mb) ** 2 for y in b))
+    if qa == 0:
+        return float("nan"), float("nan")
+    r = pa / qa
+    return r, _r_ke_p(r, n)
+
+
+def spearman(a, b):
+    ra, _ = peringkat(a)
+    rb, _ = peringkat(b)
+    return pearson(ra, rb)
+
+
+def kuat_korelasi(r):
+    x = abs(r)
+    if x < 0.20:
+        return "Very Weak"
+    if x < 0.40:
+        return "Weak"
+    if x < 0.60:
+        return "Moderate"
+    if x < 0.80:
+        return "Strong"
+    return "Very Strong"
+
+
+# ===================================================================
 def main():
     if not os.path.exists(SUMBER):
         sys.exit(f"{SUMBER} belum ada. Jalankan ./rekap.sh dulu.")
@@ -270,31 +335,38 @@ def main():
 
     apps = ["Flutter", "React Native"]
     kondisi = [(p, s) for p in ("Android", "iOS") for s in ("Search", "Sorting")]
+    sheets = []
 
-    # ---------------- Tabel II: Mean, StDev, MoE ----------------
-    baris_d = []
-    print("TABEL II — Mean, Standard Deviation, dan Margin of Error")
-    print(f"  {'Sel':<34}{'Metrik':<8}{'n':>4}{'Mean':>10}{'StDev':>9}{'MoE':>9}"
+    # ---------------- Tabel II: Mean, StDev, MoE, CV ----------------
+    baris = []
+    print("TABEL II — Mean, Standard Deviation, Margin of Error, dan CV")
+    print(f"  {'Sel':<34}{'Metrik':<8}{'n':>4}{'Mean':>10}{'StDev':>9}{'MoE':>9}{'CV':>8}"
           f"{'Mean ± MoE':>22}")
-    print("  " + "-" * 96)
+    print("  " + "-" * 104)
     for p, s in kondisi:
         for app in apps:
             for m, label, sat in METRIK:
                 v = list(sel[(app, p, s)][m].values())
                 mean, sd, moe = margin_of_error(v)
-                baris_d.append([app, p, s, label, sat, len(v),
-                                f"{mean:.4f}", f"{sd:.4f}", f"{moe:.4f}"])
+                cv = sd / mean * 100 if mean else float("nan")
+                baris.append([app, p, s, label, sat, len(v),
+                              round(mean, 4), round(sd, 4), round(moe, 4), round(cv, 2)])
                 print(f"  {app+' / '+p+' / '+s:<34}{label:<8}{len(v):>4}{mean:>10.2f}"
-                      f"{sd:>9.2f}{moe:>9.2f}{f'{mean:.2f} ± {moe:.2f} {sat}':>22}")
-    with open(os.path.join(BASE, "data", "deskriptif.csv"), "w", newline="") as fh:
-        w = csv.writer(fh)
-        w.writerow(["app", "platform", "skenario", "metrik", "satuan", "n", "mean", "stdev", "moe"])
-        w.writerows(baris_d)
+                      f"{sd:>9.2f}{moe:>9.2f}{cv:>7.1f}%{f'{mean:.2f} ± {moe:.2f} {sat}':>22}")
+    sheets.append(Sheet(
+        "Deskriptif",
+        ["Framework", "Platform", "Skenario", "Metrik", "Satuan", "n",
+         "Mean", "Standard Deviation", "Margin of Error", "CV (%)"],
+        baris, [14, 11, 11, 9, 8, 6, 12, 17, 16, 10],
+        ["MoE = 1,959964 x SD / akar(n) pada tingkat kepercayaan 95%, mengikuti rumus (3) paper rujukan.",
+         "Pelaporan di naskah: Mean ± MoE. CV = SD / Mean x 100%, dipakai menilai konsistensi antar sel.",
+         "Nilai %CPU dinormalisasi terhadap jumlah core perangkat (Realme 6 Pro 8 core, iPhone XR 6 core).",
+         "Skenario Sorting memuat satu siklus tiga opsi urutan per ulangan; Search memuat satu pencarian."],
+        "Tabel II — Mean, Standard Deviation, dan Margin of Error"))
 
     # ---------------- Tabel III: normalitas ----------------
-    baris_n = []
+    baris = []
     print("\n\nTABEL III — Uji Normalitas Shapiro-Wilk")
-    print("  p > 0,05 berarti data berdistribusi normal (N); p < 0,05 tidak normal (NN)")
     print(f"  {'Sel':<34}{'Metrik':<8}{'W':>9}{'p-value':>13}   keterangan")
     print("  " + "-" * 82)
     for p, s in kondisi:
@@ -303,18 +375,51 @@ def main():
                 v = list(sel[(app, p, s)][m].values())
                 W, pv = shapiro_wilk(v)
                 tag = "N" if pv > ALPHA else "NN"
-                baris_n.append([app, p, s, label, f"{W:.4f}", f"{pv:.4E}", tag])
+                baris.append([app, p, s, label, round(W, 4), pv,
+                              "N (normal)" if tag == "N" else "NN (tidak normal)"])
                 print(f"  {app+' / '+p+' / '+s:<34}{label:<8}{W:>9.4f}{pv:>13.4E}   "
                       f"{tag} ({'normal' if tag == 'N' else 'tidak normal'})")
-    with open(os.path.join(BASE, "data", "normalitas.csv"), "w", newline="") as fh:
-        w = csv.writer(fh)
-        w.writerow(["app", "platform", "skenario", "metrik", "W", "p_value", "keterangan"])
-        w.writerows(baris_n)
+    jml_nn = sum(1 for b in baris if b[6].startswith("NN"))
+    sheets.append(Sheet(
+        "Normalitas",
+        ["Framework", "Platform", "Skenario", "Metrik", "W", "p-value", "Keterangan"],
+        baris, [14, 11, 11, 9, 11, 14, 20],
+        ["p > 0,05 berarti data berdistribusi normal (N); p < 0,05 berarti tidak normal (NN).",
+         "Uji Shapiro-Wilk dipilih karena sesuai untuk sampel kecil (n < 50); di sini n = 33.",
+         f"{jml_nn} dari {len(baris)} sel tidak berdistribusi normal, sehingga uji Wilcoxon "
+         "dilaporkan berdampingan dengan uji t berpasangan sebagai pembanding nonparametrik."],
+        "Tabel III — Uji Normalitas Shapiro-Wilk"))
+
+    # ---------------- Boxplot: ringkasan lima angka ----------------
+    baris = []
+    print("\n\nRINGKASAN LIMA ANGKA (bahan boxplot)")
+    print(f"  {'Sel':<34}{'Metrik':<8}{'Min':>9}{'Q1':>9}{'Median':>9}{'Q3':>9}{'Maks':>9}"
+          f"{'IQR':>8}{'Pencilan':>10}")
+    print("  " + "-" * 105)
+    for p, s in kondisi:
+        for app in apps:
+            for m, label, sat in METRIK:
+                v = list(sel[(app, p, s)][m].values())
+                mn, q1, q2, q3, mx, iqr, bb, ba, out = lima_angka(v)
+                baris.append([app, p, s, label, sat, round(mn, 4), round(q1, 4), round(q2, 4),
+                              round(q3, 4), round(mx, 4), round(iqr, 4),
+                              round(bb, 4), round(ba, 4), len(out)])
+                print(f"  {app+' / '+p+' / '+s:<34}{label:<8}{mn:>9.2f}{q1:>9.2f}{q2:>9.2f}"
+                      f"{q3:>9.2f}{mx:>9.2f}{iqr:>8.2f}{len(out):>10}")
+    sheets.append(Sheet(
+        "Boxplot",
+        ["Framework", "Platform", "Skenario", "Metrik", "Satuan", "Minimum", "Q1",
+         "Median", "Q3", "Maksimum", "IQR", "Batas Bawah", "Batas Atas", "Jumlah Pencilan"],
+        baris, [14, 11, 11, 9, 8, 10, 10, 10, 10, 10, 9, 12, 12, 14],
+        ["Lima angka ini adalah bahan pembuat boxplot: garis kotak pada Q1, Median, dan Q3, "
+         "dengan whisker sampai nilai terjauh yang masih di dalam batas.",
+         "Batas Bawah = Q1 - 1,5 x IQR dan Batas Atas = Q3 + 1,5 x IQR (kriteria Tukey).",
+         "Titik di luar batas dihitung sebagai pencilan. Gambar boxplotnya dihasilkan oleh boxplot.py."],
+        "Ringkasan Lima Angka — Bahan Boxplot"))
 
     # ---------------- Tabel V: uji berpasangan ----------------
-    baris_u = []
+    baris = []
     print("\n\nTABEL V — Paired T Test, Wilcoxon Test, Cohen's d, dan Statistical Power")
-    print("  Flutter vs React Native, dipasangkan berdasarkan nomor ulangan (kata kunci sama)")
     print(f"  {'Kondisi':<20}{'Metrik':<8}{'Paired t':>12}{'p (t)':>12}{'p (Wilcoxon)':>14}"
           f"{'Cohen d':>10}{'Power':>8}   ket")
     print("  " + "-" * 96)
@@ -329,23 +434,64 @@ def main():
             d = cohens_d(fl, rn)
             pwr = power_berpasangan(d, len(nomor))
             tag = "Sd" if pt < ALPHA else "NS"
-            baris_u.append([p, s, label, sat, len(nomor),
-                            f"{sum(fl)/len(fl):.4f}", f"{sum(rn)/len(rn):.4f}",
-                            f"{t:.4f}", df, f"{pt:.4E}", f"{pw:.4E}",
-                            f"{d:.4f}", besar_efek(d), f"{pwr:.4f}", tag])
+            baris.append([p, s, label, sat, len(nomor),
+                          round(sum(fl) / len(fl), 4), round(sum(rn) / len(rn), 4),
+                          round(t, 4), df, pt, pw, round(d, 4), besar_efek(d),
+                          round(pwr, 4), tag])
             print(f"  {p+' '+s:<20}{label:<8}{t:>12.3f}{pt:>12.2E}{pw:>14.2E}"
                   f"{d:>10.2f}{pwr:>8.3f}   {tag} ({besar_efek(d)})")
-    with open(os.path.join(BASE, "data", "uji-berpasangan.csv"), "w", newline="") as fh:
-        w = csv.writer(fh)
-        w.writerow(["platform", "skenario", "metrik", "satuan", "n",
-                    "mean_flutter", "mean_rn", "t", "df", "p_paired_t",
-                    "p_wilcoxon", "cohens_d", "besar_efek", "statistical_power", "keterangan"])
-        w.writerows(baris_u)
+    sheets.append(Sheet(
+        "UjiBerpasangan",
+        ["Platform", "Skenario", "Metrik", "Satuan", "n", "Mean Flutter", "Mean React Native",
+         "t", "df", "p (Paired t)", "p (Wilcoxon)", "Cohen's d", "Efek",
+         "Statistical Power", "Keterangan"],
+        baris, [11, 11, 9, 8, 6, 13, 16, 11, 6, 14, 14, 11, 7, 15, 11],
+        ["H0: tidak ada perbedaan rata-rata antara kedua kelompok berpasangan. H1: ada perbedaan.",
+         "Sd = significantly different (p < 0,05); NS = not significant.",
+         "Efek: S = small (d >= 0,2), M = medium (d >= 0,5), L = large (d >= 0,8), mengikuti Cohen (1988).",
+         "Data dipasangkan berdasarkan nomor ulangan karena ulangan ke-NN pada kedua framework "
+         "memakai kata kunci yang sama, sehingga tingkat kesulitan kata kunci tidak menjadi pengganggu.",
+         "Statistical power dihitung dengan pendekatan normal terhadap distribusi t non-sentral."],
+        "Tabel V — Paired T Test, Wilcoxon Test, Cohen's d, dan Statistical Power"))
 
+    # ---------------- Tabel VIII: korelasi ----------------
+    baris = []
+    print("\n\nTABEL VIII — Korelasi Pearson dan Spearman antara CPU dan Memori")
+    print(f"  {'Sel':<34}{'Pearson r':>11}{'p':>12}{'Spearman rho':>14}{'p':>12}   kekuatan")
+    print("  " + "-" * 94)
+    for p, s in kondisi:
+        for app in apps:
+            c_d, m_d = sel[(app, p, s)]["cpu_avg"], sel[(app, p, s)]["mem_avg"]
+            nomor = sorted(set(c_d) & set(m_d))
+            c = [c_d[i] for i in nomor]
+            mm = [m_d[i] for i in nomor]
+            r, pr = pearson(c, mm)
+            rho, ps = spearman(c, mm)
+            arah = "Positive" if r >= 0 else "Negative"
+            baris.append([app, p, s, len(nomor), round(r, 4), pr, round(rho, 4), ps,
+                          f"{kuat_korelasi(r)} & {arah}",
+                          "Sd" if pr < ALPHA else "NS"])
+            print(f"  {app+' / '+p+' / '+s:<34}{r:>11.3f}{pr:>12.2E}{rho:>14.3f}{ps:>12.2E}   "
+                  f"{kuat_korelasi(r)} & {arah}")
+    sheets.append(Sheet(
+        "Korelasi",
+        ["Framework", "Platform", "Skenario", "n", "Pearson r", "p (Pearson)",
+         "Spearman rho", "p (Spearman)", "Kekuatan & Arah", "Keterangan"],
+        baris, [14, 11, 11, 6, 11, 14, 13, 14, 18, 11],
+        ["Korelasi dihitung antara CPU rata-rata dan memori rata-rata pada 33 ulangan di dalam "
+         "setiap sel, bukan lintas sel, agar perbedaan platform dan framework tidak menimbulkan "
+         "korelasi semu.",
+         "Kekuatan: < 0,20 Very Weak; < 0,40 Weak; < 0,60 Moderate; < 0,80 Strong; >= 0,80 Very Strong.",
+         "Pearson mengukur hubungan linear, Spearman mengukur hubungan monoton pada peringkat "
+         "sehingga tahan terhadap pencilan."],
+        "Tabel VIII — Korelasi Pearson dan Spearman"))
+
+    keluar = os.path.join(BASE, "data", "Analisis-Statistik.xlsx")
+    tulis_xlsx(keluar, sheets)
     print("\n\nKeterangan: Sd = significantly different (p < 0,05) · NS = not significant")
     print("            S = small · M = medium · L = large (Cohen, 1988)")
-    print(f"\nTersimpan: data/deskriptif.csv\n           data/normalitas.csv\n"
-          f"           data/uji-berpasangan.csv")
+    print(f"\nTersimpan: {keluar}")
+    print("           5 sheet: Deskriptif, Normalitas, Boxplot, UjiBerpasangan, Korelasi")
 
 
 if __name__ == "__main__":

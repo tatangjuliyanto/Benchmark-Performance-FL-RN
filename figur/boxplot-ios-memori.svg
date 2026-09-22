@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="460" viewBox="0 0 720 460" font-family="Arial, Helvetica, sans-serif">
+<rect width="720" height="460" fill="#FFFFFF"/>
+<text x="92" y="30" font-size="15" font-weight="bold" fill="#141A20">Penggunaan Memori — iOS (iPhone XR)</text>
+<text x="92" y="48" font-size="11" fill="#5C6874">n = 33 ulangan per kelompok · kotak = Q1–Q3 · garis tengah = median · titik = pencilan (kriteria Tukey 1,5 × IQR)</text>
+<line x1="92" y1="364.0" x2="692" y2="364.0" stroke="#E4E8EC" stroke-width="1"/>
+<text x="82" y="368.0" font-size="11" fill="#5C6874" text-anchor="end">20</text>
+<line x1="92" y1="320.3" x2="692" y2="320.3" stroke="#E4E8EC" stroke-width="1"/>
+<text x="82" y="324.3" font-size="11" fill="#5C6874" text-anchor="end">30</text>
+<line x1="92" y1="276.6" x2="692" y2="276.6" stroke="#E4E8EC" stroke-width="1"/>
+<text x="82" y="280.6" font-size="11" fill="#5C6874" text-anchor="end">40</text>
+<line x1="92" y1="232.9" x2="692" y2="232.9" stroke="#E4E8EC" stroke-width="1"/>
+<text x="82" y="236.9" font-size="11" fill="#5C6874" text-anchor="end">50</text>
+<line x1="92" y1="189.1" x2="692" y2="189.1" stroke="#E4E8EC" stroke-width="1"/>
+<text x="82" y="193.1" font-size="11" fill="#5C6874" text-anchor="end">60</text>
+<line x1="92" y1="145.4" x2="692" y2="145.4" stroke="#E4E8EC" stroke-width="1"/>
+<text x="82" y="149.4" font-size="11" fill="#5C6874" text-anchor="end">70</text>
+<line x1="92" y1="101.7" x2="692" y2="101.7" stroke="#E4E8EC" stroke-width="1"/>
+<text x="82" y="105.7" font-size="11" fill="#5C6874" text-anchor="end">80</text>
+<line x1="92" y1="58.0" x2="692" y2="58.0" stroke="#E4E8EC" stroke-width="1"/>
+<text x="82" y="62.0" font-size="11" fill="#5C6874" text-anchor="end">90</text>
+<line x1="92" y1="58" x2="92" y2="364" stroke="#141A20" stroke-width="1.2"/>
+<line x1="92" y1="364" x2="692" y2="364" stroke="#141A20" stroke-width="1.2"/>
+<text x="18" y="211" font-size="12" fill="#3B4650" text-anchor="middle" transform="rotate(-90 18 211)">Memori (MB)</text>
+<line x1="167.0" y1="143.2" x2="167.0" y2="150.5" stroke="#2E5FA3" stroke-width="1.4"/>
+<line x1="167.0" y1="157.9" x2="167.0" y2="159.6" stroke="#2E5FA3" stroke-width="1.4"/>
+<line x1="147.7" y1="143.2" x2="186.3" y2="143.2" stroke="#2E5FA3" stroke-width="1.4"/>
+<line x1="147.7" y1="159.6" x2="186.3" y2="159.6" stroke="#2E5FA3" stroke-width="1.4"/>
+<rect x="132.5" y="150.5" width="69.0" height="7.4" fill="#DCE6F5" stroke="#2E5FA3" stroke-width="1.4"/>
+<line x1="132.5" y1="154.6" x2="201.5" y2="154.6" stroke="#2E5FA3" stroke-width="2.6"/>
+<text x="167.0" y="384" font-size="12" fill="#141A20" text-anchor="middle">Search</text>
+<text x="167.0" y="402" font-size="11" fill="#2E5FA3" text-anchor="middle" font-weight="bold">Flutter</text>
+<text x="167.0" y="420" font-size="10" fill="#5C6874" text-anchor="middle">median 67.90</text>
+<line x1="317.0" y1="343.3" x2="317.0" y2="345.5" stroke="#C1741B" stroke-width="1.4"/>
+<line x1="317.0" y1="347.0" x2="317.0" y2="348.7" stroke="#C1741B" stroke-width="1.4"/>
+<line x1="297.7" y1="343.3" x2="336.3" y2="343.3" stroke="#C1741B" stroke-width="1.4"/>
+<line x1="297.7" y1="348.7" x2="336.3" y2="348.7" stroke="#C1741B" stroke-width="1.4"/>
+<rect x="282.5" y="345.5" width="69.0" height="1.6" fill="#F7E7D0" stroke="#C1741B" stroke-width="1.4"/>
+<line x1="282.5" y1="346.3" x2="351.5" y2="346.3" stroke="#C1741B" stroke-width="2.6"/>
+<circle cx="317.0" cy="349.6" r="2.8" fill="none" stroke="#C1741B" stroke-width="1.2"/>
+<circle cx="317.0" cy="343.1" r="2.8" fill="none" stroke="#C1741B" stroke-width="1.2"/>
+<text x="317.0" y="384" font-size="12" fill="#141A20" text-anchor="middle">Search</text>
+<text x="317.0" y="402" font-size="11" fill="#C1741B" text-anchor="middle" font-weight="bold">React Native</text>
+<text x="317.0" y="420" font-size="10" fill="#5C6874" text-anchor="middle">median 24.04</text>
+<line x1="467.0" y1="103.1" x2="467.0" y2="115.5" stroke="#2E5FA3" stroke-width="1.4"/>
+<line x1="467.0" y1="126.3" x2="467.0" y2="132.8" stroke="#2E5FA3" stroke-width="1.4"/>
+<line x1="447.7" y1="103.1" x2="486.3" y2="103.1" stroke="#2E5FA3" stroke-width="1.4"/>
+<line x1="447.7" y1="132.8" x2="486.3" y2="132.8" stroke="#2E5FA3" stroke-width="1.4"/>
+<rect x="432.5" y="115.5" width="69.0" height="10.8" fill="#DCE6F5" stroke="#2E5FA3" stroke-width="1.4"/>
+<line x1="432.5" y1="122.3" x2="501.5" y2="122.3" stroke="#2E5FA3" stroke-width="2.6"/>
+<circle cx="467.0" cy="95.5" r="2.8" fill="none" stroke="#2E5FA3" stroke-width="1.2"/>
+<text x="467.0" y="384" font-size="12" fill="#141A20" text-anchor="middle">Sorting</text>
+<text x="467.0" y="402" font-size="11" fill="#2E5FA3" text-anchor="middle" font-weight="bold">Flutter</text>
+<text x="467.0" y="420" font-size="10" fill="#5C6874" text-anchor="middle">median 75.30</text>
+<line x1="617.0" y1="291.5" x2="617.0" y2="296.2" stroke="#C1741B" stroke-width="1.4"/>
+<line x1="617.0" y1="299.9" x2="617.0" y2="303.1" stroke="#C1741B" stroke-width="1.4"/>
+<line x1="597.7" y1="291.5" x2="636.3" y2="291.5" stroke="#C1741B" stroke-width="1.4"/>
+<line x1="597.7" y1="303.1" x2="636.3" y2="303.1" stroke="#C1741B" stroke-width="1.4"/>
+<rect x="582.5" y="296.2" width="69.0" height="3.8" fill="#F7E7D0" stroke="#C1741B" stroke-width="1.4"/>
+<line x1="582.5" y1="298.3" x2="651.5" y2="298.3" stroke="#C1741B" stroke-width="2.6"/>
+<text x="617.0" y="384" font-size="12" fill="#141A20" text-anchor="middle">Sorting</text>
+<text x="617.0" y="402" font-size="11" fill="#C1741B" text-anchor="middle" font-weight="bold">React Native</text>
+<text x="617.0" y="420" font-size="10" fill="#5C6874" text-anchor="middle">median 35.03</text>
+</svg>

@@ -1,9 +1,0 @@
-platform,skenario,metrik,satuan,n,mean_flutter,mean_rn,t,df,p_paired_t,p_wilcoxon,cohens_d,besar_efek,statistical_power,keterangan
-Android,Search,CPU,%,33,1.1694,5.8718,-31.7504,32,9.1547E-26,5.6447E-07,-8.0956,L,1.0000,Sd
-Android,Search,Memori,MB,33,208.5115,127.0630,23.9028,32,5.6291E-22,5.6447E-07,6.0111,L,1.0000,Sd
-Android,Sorting,CPU,%,33,1.7182,6.7564,-24.2476,32,3.6433E-22,5.6447E-07,-5.8366,L,1.0000,Sd
-Android,Sorting,Memori,MB,33,232.5015,133.7439,58.8535,32,3.4169E-34,5.6447E-07,12.6870,L,1.0000,Sd
-iOS,Search,CPU,%,33,2.6224,4.9064,-23.6233,32,8.0428E-22,5.6389E-07,-5.1121,L,1.0000,Sd
-iOS,Search,Memori,MB,33,68.0470,24.0682,240.5412,32,1.0631E-53,5.6418E-07,58.2339,L,1.0000,Sd
-iOS,Sorting,CPU,%,33,2.0003,6.8230,-39.2165,32,1.2545E-28,5.6418E-07,-8.1112,L,1.0000,Sd
-iOS,Sorting,Memori,MB,33,75.7830,35.0915,121.4410,32,3.2664E-44,5.6447E-07,26.7788,L,1.0000,Sd
