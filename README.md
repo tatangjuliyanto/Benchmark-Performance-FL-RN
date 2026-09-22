@@ -26,7 +26,7 @@ benchmark/
   sample-android.sh    rekam satu ulangan Android  -> data/<kode>.csv
   trace-average.py     olah .trace iOS             -> data/<kode>.csv
   summarize.sh         ringkasan satu ulangan      (Android & iOS)
-  rekap.sh             gabung semua ulangan        -> data/rekap.csv
+  rekap.sh             gabung semua ulangan        -> data/rekap.csv + data/Rekap.xlsx
   uji-statistik.py     analisis statistik lengkap  -> data/Analisis-Statistik.xlsx
   boxplot.py           gambar boxplot              -> figur/*.svg
   tulis_xlsx.py        penulis .xlsx tanpa pustaka luar (dipakai uji-statistik.py)
@@ -186,13 +186,17 @@ berdasarkan nama proses.
 ## Setelah ulangan terkumpul
 
 ```bash
-./rekap.sh          # satu baris per ulangan -> data/rekap.csv
+./rekap.sh          # satu baris per ulangan -> data/rekap.csv + data/Rekap.xlsx
 ./uji-statistik.py  # analisis statistik     -> data/Analisis-Statistik.xlsx
 ./boxplot.py        # gambar boxplot         -> figur/*.svg
 ```
 
 `rekap.sh` menampilkan jumlah ulangan tiap sel dan menandai yang belum genap 33,
 jadi aman dijalankan kapan saja untuk memantau kemajuan.
+
+`data/Rekap.xlsx` adalah versi Excel dari tabel yang sama, dibuat agar mudah
+dibuka tanpa masalah pemisah desimal. `data/rekap.csv` tetap dipertahankan
+karena itulah berkas yang dibaca `uji-statistik.py` dan `boxplot.py`.
 
 `uji-statistik.py` menghasilkan lima sheet:
 
