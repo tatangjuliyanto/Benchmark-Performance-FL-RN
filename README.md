@@ -198,7 +198,7 @@ jadi aman dijalankan kapan saja untuk memantau kemajuan.
 dibuka tanpa masalah pemisah desimal. `data/rekap.csv` tetap dipertahankan
 karena itulah berkas yang dibaca `uji-statistik.py` dan `boxplot.py`.
 
-`uji-statistik.py` menghasilkan lima sheet:
+`uji-statistik.py` menghasilkan enam sheet, dan sheet pertamanya **Rumus** memuat rumus, kegunaan satu baris, dan contoh angka nyata untuk tiap istilah yang dipakai di sheet lainnya:
 
 - **agregat.csv** — per sel: `n`, rata-rata, simpangan baku, dan selang
   kepercayaan 95% untuk CPU dan memori

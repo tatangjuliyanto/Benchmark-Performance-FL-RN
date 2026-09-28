@@ -3,7 +3,8 @@
 
 Menghasilkan tiga tabel yang sepadan dengan paper rujukan:
   data/Analisis-Statistik.xlsx berisi lima sheet:
-    Deskriptif      - Mean, Standard Deviation, Margin of Error, CV   (Tabel II)
+    Rumus           - rumus dan kegunaan tiap istilah
+    Deskriptif      - Mean, Standard Deviation, Margin of Error       (Tabel II)
     Normalitas      - Uji normalitas Shapiro-Wilk                     (Tabel III)
     Boxplot         - ringkasan lima angka dan pencilan               (Gambar 4-6)
     UjiBerpasangan  - Paired t-test, Wilcoxon, Cohen's d, power       (Tabel V-VII)
@@ -322,6 +323,100 @@ def kuat_korelasi(r):
 
 
 # ===================================================================
+# Sheet panduan rumus
+# ===================================================================
+def sheet_rumus(c):
+    """c = contoh angka nyata dari sel Flutter / Android / Search."""
+    baris = [
+        ["Deskriptif", "n", "n", "banyaknya ulangan dalam satu sel",
+         "Jumlah pengukuran independen yang dirata-ratakan.", f"{c['n']}"],
+        ["Deskriptif", "Mean", "x̄", "x̄ = Σxᵢ / n",
+         "Nilai rata-rata; inilah angka utama yang dilaporkan.", f"{c['mean']:.4f} %"],
+        ["Deskriptif", "Standard Deviation", "SD",
+         "SD = √( Σ(xᵢ − x̄)² / (n − 1) )",
+         "Seberapa tersebar hasil antar ulangan; kecil berarti pengukuran konsisten.",
+         f"{c['sd']:.4f} %"],
+        ["Deskriptif", "Margin of Error", "MoE",
+         "MoE = z × SD / √n,  z = 1,959964 untuk 95%",
+         "Seberapa presisi rata-ratanya; ditulis sebagai Mean ± MoE.",
+         f"{c['moe']:.4f} %  →  {c['mean']:.2f} ± {c['moe']:.2f} %"],
+        ["Deskriptif", "Maximum / Minimum", "maks / min",
+         "nilai terbesar dan terkecil di antara n ulangan",
+         "Kondisi terberat dan teringan yang benar-benar terjadi.",
+         f"{c['maks']:.2f} % / {c['min']:.2f} %"],
+
+        ["Normalitas", "Statistik Shapiro-Wilk", "W",
+         "W = (Σ aᵢ·x₍ᵢ₎)² / Σ(xᵢ − x̄)²",
+         "Seberapa dekat sebaran data dengan kurva normal; makin dekat 1 makin normal.",
+         f"{c['W']:.4f}"],
+        ["Normalitas", "Nilai p", "p", "peluang memperoleh W sekecil itu bila data normal",
+         "Penentu keputusan: p > 0,05 normal (N), p < 0,05 tidak normal (NN).",
+         f"{c['pW']:.4f} → NN"],
+
+        ["Boxplot", "Kuartil", "Q1, Median, Q3",
+         "nilai pada persentil ke-25, ke-50, dan ke-75",
+         "Membagi data jadi empat bagian sama banyak untuk melihat bentuk sebaran.",
+         f"{c['q1']:.2f} / {c['med']:.2f} / {c['q3']:.2f} %"],
+        ["Boxplot", "Jangkauan antar-kuartil", "IQR", "IQR = Q3 − Q1",
+         "Rentang tengah 50% data; ukuran sebaran yang tidak terganggu pencilan.",
+         f"{c['iqr']:.2f} %"],
+        ["Boxplot", "Batas pencilan", "—",
+         "Bawah = Q1 − 1,5×IQR ; Atas = Q3 + 1,5×IQR",
+         "Garis pemisah; nilai di luarnya dihitung sebagai pencilan (kriteria Tukey).",
+         f"{c['bb']:.2f} % s/d {c['ba']:.2f} %"],
+
+        ["UjiBerpasangan", "Selisih pasangan", "dᵢ", "dᵢ = xᵢ − yᵢ",
+         "Selisih Flutter dan React Native pada kata kunci yang sama.",
+         "dihitung untuk 33 pasangan"],
+        ["UjiBerpasangan", "Statistik t", "t", "t = d̄ / (SD_d / √n)",
+         "Besarnya selisih dibanding sebarannya; makin jauh dari nol makin kuat buktinya.",
+         f"{c['t']:.3f}"],
+        ["UjiBerpasangan", "Derajat bebas", "df", "df = n − 1",
+         "Menentukan bentuk distribusi t yang dipakai membaca nilai p.", f"{c['df']}"],
+        ["UjiBerpasangan", "Nilai p uji t", "p",
+         "peluang dua sisi dari distribusi t dengan derajat bebas df",
+         "p < 0,05 berarti perbedaan rata-rata signifikan secara statistik.",
+         f"{c['pt']:.3E} → Sd"],
+        ["UjiBerpasangan", "Wilcoxon", "T",
+         "T = min(W⁺, W⁻) dari peringkat |dᵢ| ; z = (T − n(n+1)/4 + 0,5) / √(n(n+1)(2n+1)/24)",
+         "Uji cadangan tanpa syarat normal; memastikan kesimpulan tidak bergantung asumsi.",
+         f"p = {c['pw']:.3E} → Sd"],
+        ["UjiBerpasangan", "Cohen's d", "d",
+         "d = (x̄₁ − x̄₂) / S_gab ,  S_gab = √((SD₁² + SD₂²) / 2)",
+         "Seberapa besar perbedaannya: 0,2 kecil · 0,5 sedang · 0,8 besar.",
+         f"{c['d']:.2f} → L (besar)"],
+        ["UjiBerpasangan", "Statistical Power", "1 − β",
+         "Power = Φ(|d|√n − z₀,₉₇₅) + Φ(−|d|√n − z₀,₉₇₅)",
+         "Peluang uji berhasil mendeteksi perbedaan yang memang ada.",
+         f"{c['power']:.3f}"],
+
+        ["Korelasi", "Pearson", "r",
+         "r = Σ(x−x̄)(y−ȳ) / √( Σ(x−x̄)² · Σ(y−ȳ)² )",
+         "Kekuatan hubungan lurus antara penggunaan CPU dan memori.",
+         f"{c['r']:.3f}"],
+        ["Korelasi", "Spearman", "ρ", "r dihitung pada peringkat data, bukan nilai aslinya",
+         "Sama seperti Pearson tapi tahan pencilan dan hubungan yang tidak lurus.",
+         f"{c['rho']:.3f}"],
+        ["Korelasi", "Nilai p korelasi", "p",
+         "t = r√((n−2)/(1−r²)) lalu dibaca pada distribusi t, df = n − 2",
+         "p < 0,05 berarti hubungan tersebut signifikan.", f"{c['pr']:.3f} → NS"],
+    ]
+    return Sheet(
+        "Rumus",
+        ["Sheet", "Istilah", "Simbol", "Rumus", "Kegunaan",
+         "Contoh (Flutter / Android / Search — CPU)"],
+        baris, [16, 22, 14, 62, 62, 34],
+        ["Kolom Contoh memakai satu sel yang sama supaya mudah ditelusuri: Flutter, Android, "
+         "skenario Search, metrik CPU, n = 33 ulangan.",
+         "Baris UjiBerpasangan dan Korelasi memakai sel tersebut dipasangkan dengan React Native "
+         "pada kondisi yang sama.",
+         "Sd = significantly different (p < 0,05) · NS = not significant · "
+         "N = normal · NN = tidak normal.",
+         "Seluruh rumus mengikuti Ahsan & Fatwanto (JOIV 2026); Cohen's d mengikuti Cohen (1988)."],
+        "Panduan Rumus dan Kegunaan")
+
+
+# ===================================================================
 def main():
     if not os.path.exists(SUMBER):
         sys.exit(f"{SUMBER} belum ada. Jalankan ./rekap.sh dulu.")
@@ -336,30 +431,33 @@ def main():
     apps = ["Flutter", "React Native"]
     kondisi = [(p, s) for p in ("Android", "iOS") for s in ("Search", "Sorting")]
     sheets = []
+    contoh = {}
 
     # ---------------- Tabel II: Mean, StDev, MoE, CV ----------------
     baris = []
-    print("TABEL II — Mean, Standard Deviation, Margin of Error, dan CV")
-    print(f"  {'Sel':<34}{'Metrik':<8}{'n':>4}{'Mean':>10}{'StDev':>9}{'MoE':>9}{'CV':>8}"
+    print("TABEL II — Mean, Standard Deviation, dan Margin of Error")
+    print(f"  {'Sel':<34}{'Metrik':<8}{'n':>4}{'Mean':>10}{'StDev':>9}{'MoE':>9}"
           f"{'Mean ± MoE':>22}")
-    print("  " + "-" * 104)
+    print("  " + "-" * 96)
     for p, s in kondisi:
         for app in apps:
             for m, label, sat in METRIK:
                 v = list(sel[(app, p, s)][m].values())
                 mean, sd, moe = margin_of_error(v)
-                cv = sd / mean * 100 if mean else float("nan")
+                if (app, p, s, m) == ("Flutter", "Android", "Search", "cpu_avg"):
+                    contoh.update(n=len(v), mean=mean, sd=sd, moe=moe,
+                                  maks=max(v), min=min(v))
                 baris.append([app, p, s, label, sat, len(v),
-                              round(mean, 4), round(sd, 4), round(moe, 4), round(cv, 2)])
+                              round(mean, 4), round(sd, 4), round(moe, 4)])
                 print(f"  {app+' / '+p+' / '+s:<34}{label:<8}{len(v):>4}{mean:>10.2f}"
-                      f"{sd:>9.2f}{moe:>9.2f}{cv:>7.1f}%{f'{mean:.2f} ± {moe:.2f} {sat}':>22}")
+                      f"{sd:>9.2f}{moe:>9.2f}{f'{mean:.2f} ± {moe:.2f} {sat}':>22}")
     sheets.append(Sheet(
         "Deskriptif",
         ["Framework", "Platform", "Skenario", "Metrik", "Satuan", "n",
-         "Mean", "Standard Deviation", "Margin of Error", "CV (%)"],
-        baris, [14, 11, 11, 9, 8, 6, 12, 17, 16, 10],
+         "Mean", "Standard Deviation", "Margin of Error"],
+        baris, [14, 11, 11, 9, 8, 6, 12, 17, 16],
         ["MoE = 1,959964 x SD / akar(n) pada tingkat kepercayaan 95%, mengikuti rumus (3) paper rujukan.",
-         "Pelaporan di naskah: Mean ± MoE. CV = SD / Mean x 100%, dipakai menilai konsistensi antar sel.",
+         "Pelaporan di naskah: Mean ± MoE. Rumus lengkap tiap istilah ada di sheet Rumus.",
          "Nilai %CPU dinormalisasi terhadap jumlah core perangkat (Realme 6 Pro 8 core, iPhone XR 6 core).",
          "Skenario Sorting memuat satu siklus tiga opsi urutan per ulangan; Search memuat satu pencarian."],
         "Tabel II — Mean, Standard Deviation, dan Margin of Error"))
@@ -374,6 +472,8 @@ def main():
             for m, label, _ in METRIK:
                 v = list(sel[(app, p, s)][m].values())
                 W, pv = shapiro_wilk(v)
+                if (app, p, s, m) == ("Flutter", "Android", "Search", "cpu_avg"):
+                    contoh.update(W=W, pW=pv)
                 tag = "N" if pv > ALPHA else "NN"
                 baris.append([app, p, s, label, round(W, 4), pv,
                               "N (normal)" if tag == "N" else "NN (tidak normal)"])
@@ -401,6 +501,8 @@ def main():
             for m, label, sat in METRIK:
                 v = list(sel[(app, p, s)][m].values())
                 mn, q1, q2, q3, mx, iqr, bb, ba, out = lima_angka(v)
+                if (app, p, s, m) == ("Flutter", "Android", "Search", "cpu_avg"):
+                    contoh.update(q1=q1, med=q2, q3=q3, iqr=iqr, bb=bb, ba=ba)
                 baris.append([app, p, s, label, sat, round(mn, 4), round(q1, 4), round(q2, 4),
                               round(q3, 4), round(mx, 4), round(iqr, 4),
                               round(bb, 4), round(ba, 4), len(out)])
@@ -433,6 +535,8 @@ def main():
             _, pw = wilcoxon(fl, rn)
             d = cohens_d(fl, rn)
             pwr = power_berpasangan(d, len(nomor))
+            if (p, s, m) == ("Android", "Search", "cpu_avg"):
+                contoh.update(t=t, df=df, pt=pt, pw=pw, d=d, power=pwr)
             tag = "Sd" if pt < ALPHA else "NS"
             baris.append([p, s, label, sat, len(nomor),
                           round(sum(fl) / len(fl), 4), round(sum(rn) / len(rn), 4),
@@ -467,6 +571,8 @@ def main():
             mm = [m_d[i] for i in nomor]
             r, pr = pearson(c, mm)
             rho, ps = spearman(c, mm)
+            if (app, p, s) == ("Flutter", "Android", "Search"):
+                contoh.update(r=r, rho=rho, pr=pr)
             arah = "Positive" if r >= 0 else "Negative"
             baris.append([app, p, s, len(nomor), round(r, 4), pr, round(rho, 4), ps,
                           f"{kuat_korelasi(r)} & {arah}",
@@ -486,12 +592,14 @@ def main():
          "sehingga tahan terhadap pencilan."],
         "Tabel VIII — Korelasi Pearson dan Spearman"))
 
+    sheets.insert(0, sheet_rumus(contoh))
+
     keluar = os.path.join(BASE, "data", "Analisis-Statistik.xlsx")
     tulis_xlsx(keluar, sheets)
     print("\n\nKeterangan: Sd = significantly different (p < 0,05) · NS = not significant")
     print("            S = small · M = medium · L = large (Cohen, 1988)")
     print(f"\nTersimpan: {keluar}")
-    print("           5 sheet: Deskriptif, Normalitas, Boxplot, UjiBerpasangan, Korelasi")
+    print("           6 sheet: Rumus, Deskriptif, Normalitas, Boxplot, UjiBerpasangan, Korelasi")
 
 
 if __name__ == "__main__":
