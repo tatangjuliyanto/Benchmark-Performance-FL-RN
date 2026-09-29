@@ -28,6 +28,7 @@ benchmark/
   summarize.sh         ringkasan satu ulangan      (Android & iOS)
   rekap.sh             gabung semua ulangan        -> data/rekap.csv + data/Rekap.xlsx
   uji-statistik.py     analisis statistik lengkap  -> data/Analisis-Statistik.xlsx
+                                                   + data/Data-JASP.xlsx (format lebar)
   boxplot.py           gambar boxplot              -> figur/*.svg
   tulis_xlsx.py        penulis .xlsx tanpa pustaka luar (dipakai uji-statistik.py)
   data/                CSV per ulangan + workbook hasil

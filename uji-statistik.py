@@ -594,12 +594,38 @@ def main():
 
     sheets.insert(0, sheet_rumus(contoh))
 
+    # ---------------- berkas siap-verifikasi untuk JASP/SPSS ----------------
+    # Format lebar: tiap pasangan Flutter-React Native jadi dua kolom berdampingan
+    # sehingga dapat langsung dipakai sebagai Paired Samples T-Test.
+    kode_p = {"Android": "AND", "iOS": "IOS"}
+    kode_s = {"Search": "SEARCH", "Sorting": "SORT"}
+    kode_m = {"cpu_avg": "CPU", "mem_avg": "MEM"}
+    judul_j, kolom_j = ["Ulangan"], []
+    for p_, s_ in kondisi:
+        for m, _, sat in METRIK:
+            for app, kode_a in (("Flutter", "FL"), ("React Native", "RN")):
+                judul_j.append(f"{kode_p[p_]}_{kode_s[s_]}_{kode_m[m]}_{kode_a}")
+                kolom_j.append(sel[(app, p_, s_)][m])
+    nomor_semua = sorted(set().union(*(set(d) for d in kolom_j)))
+    baris_j = [[no] + [d.get(no) for d in kolom_j] for no in nomor_semua]
+    tulis_xlsx(os.path.join(BASE, "data", "Data-JASP.xlsx"), [Sheet(
+        "Data", judul_j, baris_j, [9] + [15] * len(kolom_j),
+        ["Format lebar untuk verifikasi silang di JASP, SPSS, atau perangkat lunak statistik lain.",
+         "Tiap dua kolom berdampingan (…_FL dan …_RN) adalah satu pasangan uji: baris ke-NN pada "
+         "kedua kolom berasal dari kata kunci yang sama.",
+         "Di JASP: buka berkas ini, pilih T-Tests > Paired Samples T-Test, pasangkan kolom _FL "
+         "dengan _RN, lalu centang Wilcoxon, Effect size (Cohen's d), dan Normality (Shapiro-Wilk).",
+         "Satuan: kolom CPU dalam persen, kolom MEM dalam megabyte."],
+        "Data Format Lebar — Bahan Verifikasi Silang")])
+
     keluar = os.path.join(BASE, "data", "Analisis-Statistik.xlsx")
     tulis_xlsx(keluar, sheets)
     print("\n\nKeterangan: Sd = significantly different (p < 0,05) · NS = not significant")
     print("            S = small · M = medium · L = large (Cohen, 1988)")
     print(f"\nTersimpan: {keluar}")
     print("           6 sheet: Rumus, Deskriptif, Normalitas, Boxplot, UjiBerpasangan, Korelasi")
+    print(f"           {os.path.join(BASE, 'data', 'Data-JASP.xlsx')}")
+    print("           format lebar untuk verifikasi silang di JASP atau SPSS")
 
 
 if __name__ == "__main__":
