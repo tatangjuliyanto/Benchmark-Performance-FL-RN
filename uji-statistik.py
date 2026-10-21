@@ -1,14 +1,24 @@
 #!/usr/bin/env python3
 """Analisis statistik mengikuti metodologi Ahsan & Fatwanto (JOIV 2026).
 
-Menghasilkan tiga tabel yang sepadan dengan paper rujukan:
-  data/Analisis-Statistik.xlsx berisi lima sheet:
+Menulis data/Analisis-Statistik_program.xlsx dengan lima sheet:
     Rumus           - rumus dan kegunaan tiap istilah
     Deskriptif      - Mean, Standard Deviation, Margin of Error       (Tabel II)
     Normalitas      - Uji normalitas Shapiro-Wilk                     (Tabel III)
     Boxplot         - ringkasan lima angka dan pencilan               (Gambar 4-6)
-    UjiBerpasangan  - Paired t-test, Wilcoxon, Cohen's d, power       (Tabel V-VII)
-    Korelasi        - Pearson dan Spearman                            (Tabel VIII)
+    Uji Berpasangan - uji t berpasangan atau Wilcoxon, ukuran efek    (Tabel V)
+
+Berkas keluaran sengaja dipisah dari data/Analisis-Statistik.xlsx, yaitu
+workbook yang sudah disunting manual dan diverifikasi dengan SPSS, supaya
+menjalankan skrip ini tidak menimpanya.
+
+Uji berpasangan dipilih per pasangan dari hasil Shapiro-Wilk, sama dengan
+sheet "Uji Berpasangan" yang telah diverifikasi silang dengan SPSS:
+  - kedua kelompok normal (P)  -> uji t berpasangan, ukuran efek Cohen's d_z
+    (rata-rata selisih / SD selisih), statistical power;
+  - salah satu tidak normal (NP) -> Wilcoxon signed-rank, Z asimtotik dengan
+    koreksi ties dan tanpa koreksi kontinuitas, ukuran efek r = |Z| / akar(N).
+Korelasi tidak dihitung lagi (Revisi 5: korelasi tidak dibutuhkan).
 
 Data Flutter dan React Native dipasangkan berdasarkan nomor ulangan, karena
 ulangan ke-NN pada kedua framework memakai kata kunci yang sama. Pemasangan ini
@@ -214,12 +224,39 @@ def peringkat(v):
     return r, kembar
 
 
+def t_kritis(df, alpha=ALPHA):
+    """Nilai t dua sisi (mis. t 0,975 untuk alpha 0,05), dicari dengan bisection."""
+    lo, hi = 0.0, 100.0
+    for _ in range(200):
+        mid = (lo + hi) / 2
+        if t_p_dua_sisi(mid, df) > alpha:
+            lo = mid
+        else:
+            hi = mid
+    return (lo + hi) / 2
+
+
+def selisih_berpasangan(a, b):
+    """Rata-rata, SD, dan selang kepercayaan 95% selisih (Flutter - React Native)."""
+    d = [x - y for x, y in zip(a, b)]
+    n = len(d)
+    md = sum(d) / n
+    sd = math.sqrt(sum((v - md) ** 2 for v in d) / (n - 1))
+    tk = t_kritis(n - 1)
+    return md, sd, md - tk * sd / math.sqrt(n), md + tk * sd / math.sqrt(n)
+
+
 def wilcoxon(a, b):
-    """Wilcoxon signed-rank, pendekatan normal dengan koreksi kontinuitas."""
-    d = [x - y for x, y in zip(a, b) if x != y]
+    """Wilcoxon signed-rank sama dengan SPSS: Z asimtotik, koreksi ties, tanpa koreksi kontinuitas.
+
+    Selisih nol dibuang. Selisih dibulatkan ke 10 desimal agar nilai kembar (ties) tidak
+    luput karena galat pembulatan floating point (mis. 4,64 - 1,08 vs 5,12 - 1,56).
+    Kembalikan (T, Z, p dua sisi, N pasangan yang dipakai)."""
+    d = [round(x - y, 10) for x, y in zip(a, b)]
+    d = [v for v in d if v != 0]
     n = len(d)
     if n == 0:
-        return float("nan"), float("nan")
+        return float("nan"), float("nan"), float("nan"), 0
     r, kembar = peringkat([abs(v) for v in d])
     wp = sum(ri for ri, di in zip(r, d) if di > 0)
     wn = sum(ri for ri, di in zip(r, d) if di < 0)
@@ -227,31 +264,32 @@ def wilcoxon(a, b):
     mu = n * (n + 1) / 4.0
     var = n * (n + 1) * (2 * n + 1) / 24.0 - sum(t ** 3 - t for t in kembar) / 48.0
     if var <= 0:
-        return T, float("nan")
-    z = (T - mu + 0.5) / math.sqrt(var)
-    return T, 2.0 * norm_cdf(-abs(z))
+        return T, float("nan"), float("nan"), n
+    z = (T - mu) / math.sqrt(var)
+    return T, z, 2.0 * norm_cdf(-abs(z)), n
 
 
-def cohens_d(a, b):
-    """Cohen's d dengan simpangan baku gabungan kedua kelompok (rumus paper)."""
-    n1, n2 = len(a), len(b)
-    m1, m2 = sum(a) / n1, sum(b) / n2
-    s1 = math.sqrt(sum((v - m1) ** 2 for v in a) / (n1 - 1))
-    s2 = math.sqrt(sum((v - m2) ** 2 for v in b) / (n2 - 1))
-    sp = math.sqrt((s1 ** 2 + s2 ** 2) / 2.0)
-    return (m1 - m2) / sp if sp else float("nan")
+def cohens_dz(a, b):
+    """Cohen's d_z untuk data berpasangan: rata-rata selisih dibagi SD selisih (Lakens, 2013)."""
+    md, sd, _, _ = selisih_berpasangan(a, b)
+    return md / sd if sd else float("nan")
 
 
-def besar_efek(d):
-    d = abs(d)
-    return "L" if d >= 0.8 else "M" if d >= 0.5 else "S"
+def kategori_efek(nilai, jenis):
+    """Kategori Cohen (1988): d -> 0,2/0,5/0,8; r -> 0,1/0,3/0,5. '-' bila di bawah kecil."""
+    x = abs(nilai)
+    batas = (0.2, 0.5, 0.8) if jenis == "d" else (0.1, 0.3, 0.5)
+    if x >= batas[2]:
+        return "L"
+    if x >= batas[1]:
+        return "M"
+    return "S" if x >= batas[0] else "-"
 
 
 def power_berpasangan(d, n):
-    """Kekuatan statistik uji t berpasangan, pendekatan normal."""
-    ncp = abs(d) * math.sqrt(n)
-    zc = norm_ppf(1 - ALPHA / 2)
-    return norm_cdf(ncp - zc) + norm_cdf(-ncp - zc)
+    """Statistical power uji t berpasangan (post hoc), sama dengan rumus Excel:
+    NORM.S.DIST(|d_z| * akar(n) - NORM.S.INV(0,975))."""
+    return norm_cdf(abs(d) * math.sqrt(n) - norm_ppf(1 - ALPHA / 2))
 
 
 def margin_of_error(v):
@@ -263,7 +301,7 @@ def margin_of_error(v):
 
 
 # ===================================================================
-# Ringkasan lima angka dan korelasi
+# Ringkasan lima angka
 # ===================================================================
 def kuartil(v, q):
     """Persentil dengan interpolasi linear, sama dengan QUARTILE.INC Excel."""
@@ -283,43 +321,6 @@ def lima_angka(v):
     bb, ba = q1 - 1.5 * iqr, q3 + 1.5 * iqr
     pencilan = [x for x in v if x < bb or x > ba]
     return min(v), q1, q2, q3, max(v), iqr, bb, ba, pencilan
-
-
-def _r_ke_p(r, n):
-    if n <= 2 or abs(r) >= 1:
-        return 0.0 if abs(r) >= 1 else float("nan")
-    t = r * math.sqrt((n - 2) / (1 - r * r))
-    return t_p_dua_sisi(t, n - 2)
-
-
-def pearson(a, b):
-    n = len(a)
-    ma, mb = sum(a) / n, sum(b) / n
-    pa = sum((x - ma) * (y - mb) for x, y in zip(a, b))
-    qa = math.sqrt(sum((x - ma) ** 2 for x in a) * sum((y - mb) ** 2 for y in b))
-    if qa == 0:
-        return float("nan"), float("nan")
-    r = pa / qa
-    return r, _r_ke_p(r, n)
-
-
-def spearman(a, b):
-    ra, _ = peringkat(a)
-    rb, _ = peringkat(b)
-    return pearson(ra, rb)
-
-
-def kuat_korelasi(r):
-    x = abs(r)
-    if x < 0.20:
-        return "Very Weak"
-    if x < 0.40:
-        return "Weak"
-    if x < 0.60:
-        return "Moderate"
-    if x < 0.80:
-        return "Strong"
-    return "Very Strong"
 
 
 # ===================================================================
@@ -365,41 +366,36 @@ def sheet_rumus(c):
          "Garis pemisah; nilai di luarnya dihitung sebagai pencilan (kriteria Tukey).",
          f"{c['bb']:.2f} % s/d {c['ba']:.2f} %"],
 
-        ["UjiBerpasangan", "Selisih pasangan", "dᵢ", "dᵢ = xᵢ − yᵢ",
+        ["Uji Berpasangan", "Selisih pasangan", "dᵢ", "dᵢ = xᵢ − yᵢ (Flutter − React Native)",
          "Selisih Flutter dan React Native pada kata kunci yang sama.",
          "dihitung untuk 33 pasangan"],
-        ["UjiBerpasangan", "Statistik t", "t", "t = d̄ / (SD_d / √n)",
-         "Besarnya selisih dibanding sebarannya; makin jauh dari nol makin kuat buktinya.",
-         f"{c['t']:.3f}"],
-        ["UjiBerpasangan", "Derajat bebas", "df", "df = n − 1",
-         "Menentukan bentuk distribusi t yang dipakai membaca nilai p.", f"{c['df']}"],
-        ["UjiBerpasangan", "Nilai p uji t", "p",
-         "peluang dua sisi dari distribusi t dengan derajat bebas df",
-         "p < 0,05 berarti perbedaan rata-rata signifikan secara statistik.",
-         f"{c['pt']:.3E} → Sd"],
-        ["UjiBerpasangan", "Wilcoxon", "T",
-         "T = min(W⁺, W⁻) dari peringkat |dᵢ| ; z = (T − n(n+1)/4 + 0,5) / √(n(n+1)(2n+1)/24)",
-         "Uji cadangan tanpa syarat normal; memastikan kesimpulan tidak bergantung asumsi.",
-         f"p = {c['pw']:.3E} → Sd"],
-        ["UjiBerpasangan", "Cohen's d", "d",
-         "d = (x̄₁ − x̄₂) / S_gab ,  S_gab = √((SD₁² + SD₂²) / 2)",
-         "Seberapa besar perbedaannya: 0,2 kecil · 0,5 sedang · 0,8 besar.",
-         f"{c['d']:.2f} → L (besar)"],
-        ["UjiBerpasangan", "Statistical Power", "1 − β",
-         "Power = Φ(|d|√n − z₀,₉₇₅) + Φ(−|d|√n − z₀,₉₇₅)",
-         "Peluang uji berhasil mendeteksi perbedaan yang memang ada.",
+        ["Uji Berpasangan", "Pemilihan uji", "P / NP",
+         "P bila kedua kelompok normal (Shapiro-Wilk p > 0,05); selain itu NP",
+         "P diuji dengan uji t berpasangan; NP diuji dengan Wilcoxon signed-rank.",
+         f"{c['kelompok']} → {c['uji']}"],
+        ["Uji Berpasangan", "Statistik t", "t", "t = d̄ / (SD_d / √n),  df = n − 1",
+         "Besarnya rata-rata selisih dibanding sebarannya (dipakai untuk kelompok P).",
+         f"t({c['df']}) = {c['t']:.3f}"],
+        ["Uji Berpasangan", "Selang kepercayaan 95%", "CI",
+         "d̄ ± t₀,₉₇₅;df × SD_d / √n",
+         "Rentang yang memuat rata-rata selisih populasi; signifikan bila tidak memuat nol.",
+         f"{c['ci_bawah']:.3f} s/d {c['ci_atas']:.3f} %"],
+        ["Uji Berpasangan", "Wilcoxon signed-rank", "Z",
+         "Z = (T − n(n+1)/4) / √(n(n+1)(2n+1)/24 − Σ(t³ − t)/48),  T = min(W⁺, W⁻)",
+         "Uji tanpa syarat normal (dipakai untuk kelompok NP); asimtotik, koreksi ties, "
+         "tanpa koreksi kontinuitas, sama dengan SPSS.",
+         f"Z = {c['z']:.3f}; p = {c['pw']:.3E}"],
+        ["Uji Berpasangan", "Cohen's d_z", "d_z", "d_z = d̄ / SD_d",
+         "Ukuran efek uji t berpasangan: 0,2 kecil · 0,5 sedang · 0,8 besar (Cohen, 1988).",
+         f"{c['dz']:.3f}"],
+        ["Uji Berpasangan", "Ukuran efek r", "r", "r = |Z| / √N,  N = jumlah pasangan",
+         "Ukuran efek uji Wilcoxon: 0,1 kecil · 0,3 sedang · 0,5 besar (Fritz dkk., 2012).",
+         f"{c['r']:.3f} → {kategori_efek(c['r'], 'r')}"],
+        ["Uji Berpasangan", "Statistical Power", "1 − β",
+         "Power = Φ(|d_z|·√n − z₀,₉₇₅)",
+         "Peluang uji t mendeteksi perbedaan sebesar yang teramati (post hoc); "
+         "hanya untuk kelompok P.",
          f"{c['power']:.3f}"],
-
-        ["Korelasi", "Pearson", "r",
-         "r = Σ(x−x̄)(y−ȳ) / √( Σ(x−x̄)² · Σ(y−ȳ)² )",
-         "Kekuatan hubungan lurus antara penggunaan CPU dan memori.",
-         f"{c['r']:.3f}"],
-        ["Korelasi", "Spearman", "ρ", "r dihitung pada peringkat data, bukan nilai aslinya",
-         "Sama seperti Pearson tapi tahan pencilan dan hubungan yang tidak lurus.",
-         f"{c['rho']:.3f}"],
-        ["Korelasi", "Nilai p korelasi", "p",
-         "t = r√((n−2)/(1−r²)) lalu dibaca pada distribusi t, df = n − 2",
-         "p < 0,05 berarti hubungan tersebut signifikan.", f"{c['pr']:.3f} → NS"],
     ]
     return Sheet(
         "Rumus",
@@ -408,11 +404,12 @@ def sheet_rumus(c):
         baris, [16, 22, 14, 62, 62, 34],
         ["Kolom Contoh memakai satu sel yang sama supaya mudah ditelusuri: Flutter, Android, "
          "skenario Search, metrik CPU, n = 33 ulangan.",
-         "Baris UjiBerpasangan dan Korelasi memakai sel tersebut dipasangkan dengan React Native "
-         "pada kondisi yang sama.",
+         "Baris Uji Berpasangan memakai sel tersebut dipasangkan dengan React Native pada "
+         "kondisi yang sama; baris uji t dihitung sebagai ilustrasi rumus walaupun pasangan ini "
+         "masuk kelompok NP (diuji dengan Wilcoxon).",
          "Sd = significantly different (p < 0,05) · NS = not significant · "
          "N = normal · NN = tidak normal.",
-         "Seluruh rumus mengikuti Ahsan & Fatwanto (JOIV 2026); Cohen's d mengikuti Cohen (1988)."],
+         "Seluruh rumus mengikuti Ahsan & Fatwanto (JOIV 2026); kategori efek mengikuti Cohen (1988)."],
         "Panduan Rumus dan Kegunaan")
 
 
@@ -432,6 +429,7 @@ def main():
     kondisi = [(p, s) for p in ("Android", "iOS") for s in ("Search", "Sorting")]
     sheets = []
     contoh = {}
+    normal = {}               # (app, platform, skenario, metrik) -> True bila p > alpha
 
     # ---------------- Tabel II: Mean, StDev, MoE, CV ----------------
     baris = []
@@ -472,6 +470,7 @@ def main():
             for m, label, _ in METRIK:
                 v = list(sel[(app, p, s)][m].values())
                 W, pv = shapiro_wilk(v)
+                normal[(app, p, s, m)] = pv > ALPHA
                 if (app, p, s, m) == ("Flutter", "Android", "Search", "cpu_avg"):
                     contoh.update(W=W, pW=pv)
                 tag = "N" if pv > ALPHA else "NN"
@@ -486,8 +485,9 @@ def main():
         baris, [14, 11, 11, 9, 11, 14, 20],
         ["p > 0,05 berarti data berdistribusi normal (N); p < 0,05 berarti tidak normal (NN).",
          "Uji Shapiro-Wilk dipilih karena sesuai untuk sampel kecil (n < 50); di sini n = 33.",
-         f"{jml_nn} dari {len(baris)} sel tidak berdistribusi normal, sehingga uji Wilcoxon "
-         "dilaporkan berdampingan dengan uji t berpasangan sebagai pembanding nonparametrik."],
+         f"{jml_nn} dari {len(baris)} sel tidak berdistribusi normal. Hasil ini menentukan uji "
+         "berpasangan: pasangan yang kedua kelompoknya normal diuji dengan uji t berpasangan, "
+         "selebihnya dengan Wilcoxon signed-rank."],
         "Tabel III — Uji Normalitas Shapiro-Wilk"))
 
     # ---------------- Boxplot: ringkasan lima angka ----------------
@@ -521,112 +521,76 @@ def main():
 
     # ---------------- Tabel V: uji berpasangan ----------------
     baris = []
-    print("\n\nTABEL V — Paired T Test, Wilcoxon Test, Cohen's d, dan Statistical Power")
-    print(f"  {'Kondisi':<20}{'Metrik':<8}{'Paired t':>12}{'p (t)':>12}{'p (Wilcoxon)':>14}"
-          f"{'Cohen d':>10}{'Power':>8}   ket")
-    print("  " + "-" * 96)
+    print("\n\nTABEL V — Uji berpasangan (uji t atau Wilcoxon sesuai normalitas) dan ukuran efek")
+    print(f"  {'Kondisi':<18}{'Metrik':<8}{'Norm FL/RN':>11}{'Uji':>10}{'Statistik':>18}"
+          f"{'p':>12}{'Efek':>12}{'Power':>7}{'FL<RN':>7}")
+    print("  " + "-" * 103)
     for p, s in kondisi:
         for m, label, sat in METRIK:
             fl_d, rn_d = sel[("Flutter", p, s)][m], sel[("React Native", p, s)][m]
             nomor = sorted(set(fl_d) & set(rn_d))
             fl = [fl_d[i] for i in nomor]
             rn = [rn_d[i] for i in nomor]
+            n = len(nomor)
+            nf, nr = normal[("Flutter", p, s, m)], normal[("React Native", p, s, m)]
+            kelompok = "P" if nf and nr else "NP"
             t, df, pt = paired_t(fl, rn)
-            _, pw = wilcoxon(fl, rn)
-            d = cohens_d(fl, rn)
-            pwr = power_berpasangan(d, len(nomor))
+            md, sdd, ci_b, ci_a = selisih_berpasangan(fl, rn)
+            T, z, pw, n_w = wilcoxon(fl, rn)
+            dz = cohens_dz(fl, rn)
+            r_efek = abs(z) / math.sqrt(n_w)
+            fl_lebih_rendah = sum(1 for x, y in zip(fl, rn) if x < y)
+            if kelompok == "P":
+                uji, stat, pv = "Paired t", f"t({df}) = {t:.4f}", pt
+                efek, jenis, pwr = dz, "d", power_berpasangan(dz, n)
+            else:
+                uji, stat, pv = "Wilcoxon", f"Z = {z:.3f}", pw
+                efek, jenis, pwr = r_efek, "r", None
             if (p, s, m) == ("Android", "Search", "cpu_avg"):
-                contoh.update(t=t, df=df, pt=pt, pw=pw, d=d, power=pwr)
-            tag = "Sd" if pt < ALPHA else "NS"
-            baris.append([p, s, label, sat, len(nomor),
-                          round(sum(fl) / len(fl), 4), round(sum(rn) / len(rn), 4),
-                          round(t, 4), df, pt, pw, round(d, 4), besar_efek(d),
-                          round(pwr, 4), tag])
-            print(f"  {p+' '+s:<20}{label:<8}{t:>12.3f}{pt:>12.2E}{pw:>14.2E}"
-                  f"{d:>10.2f}{pwr:>8.3f}   {tag} ({besar_efek(d)})")
+                contoh.update(kelompok=kelompok, uji=uji, t=t, df=df, pt=pt, z=z, pw=pw,
+                              dz=dz, r=r_efek, power=power_berpasangan(dz, n),
+                              ci_bawah=ci_b, ci_atas=ci_a)
+            tag = "Sd" if pv < ALPHA else "NS"
+            baris.append([p, s, label, sat, n,
+                          f"{'N' if nf else 'NN'} / {'N' if nr else 'NN'}", kelompok, uji,
+                          round(sum(fl) / n, 4), round(sum(rn) / n, 4), stat, pv,
+                          round(efek, 4), kategori_efek(efek, jenis),
+                          round(pwr, 4) if pwr is not None else "-", tag,
+                          "Ya" if pv < ALPHA / 8 else "Tidak",
+                          round(md, 4), round(sdd, 4), round(ci_b, 4), round(ci_a, 4),
+                          f"{fl_lebih_rendah}/{n}"])
+            print(f"  {p+' '+s:<18}{label:<8}{baris[-1][5]:>11}{uji:>10}{stat:>18}{pv:>12.3E}"
+                  f"{f'{jenis} = {efek:.3f}':>12}{(f'{pwr:.3f}' if pwr is not None else '-'):>7}"
+                  f"{f'{fl_lebih_rendah}/{n}':>7}")
     sheets.append(Sheet(
-        "UjiBerpasangan",
-        ["Platform", "Skenario", "Metrik", "Satuan", "n", "Mean Flutter", "Mean React Native",
-         "t", "df", "p (Paired t)", "p (Wilcoxon)", "Cohen's d", "Efek",
-         "Statistical Power", "Keterangan"],
-        baris, [11, 11, 9, 8, 6, 13, 16, 11, 6, 14, 14, 11, 7, 15, 11],
-        ["H0: tidak ada perbedaan rata-rata antara kedua kelompok berpasangan. H1: ada perbedaan.",
-         "Sd = significantly different (p < 0,05); NS = not significant.",
-         "Efek: S = small (d >= 0,2), M = medium (d >= 0,5), L = large (d >= 0,8), mengikuti Cohen (1988).",
-         "Data dipasangkan berdasarkan nomor ulangan karena ulangan ke-NN pada kedua framework "
-         "memakai kata kunci yang sama, sehingga tingkat kesulitan kata kunci tidak menjadi pengganggu.",
-         "Statistical power dihitung dengan pendekatan normal terhadap distribusi t non-sentral."],
-        "Tabel V — Paired T Test, Wilcoxon Test, Cohen's d, dan Statistical Power"))
-
-    # ---------------- Tabel VIII: korelasi ----------------
-    baris = []
-    print("\n\nTABEL VIII — Korelasi Pearson dan Spearman antara CPU dan Memori")
-    print(f"  {'Sel':<34}{'Pearson r':>11}{'p':>12}{'Spearman rho':>14}{'p':>12}   kekuatan")
-    print("  " + "-" * 94)
-    for p, s in kondisi:
-        for app in apps:
-            c_d, m_d = sel[(app, p, s)]["cpu_avg"], sel[(app, p, s)]["mem_avg"]
-            nomor = sorted(set(c_d) & set(m_d))
-            c = [c_d[i] for i in nomor]
-            mm = [m_d[i] for i in nomor]
-            r, pr = pearson(c, mm)
-            rho, ps = spearman(c, mm)
-            if (app, p, s) == ("Flutter", "Android", "Search"):
-                contoh.update(r=r, rho=rho, pr=pr)
-            arah = "Positive" if r >= 0 else "Negative"
-            baris.append([app, p, s, len(nomor), round(r, 4), pr, round(rho, 4), ps,
-                          f"{kuat_korelasi(r)} & {arah}",
-                          "Sd" if pr < ALPHA else "NS"])
-            print(f"  {app+' / '+p+' / '+s:<34}{r:>11.3f}{pr:>12.2E}{rho:>14.3f}{ps:>12.2E}   "
-                  f"{kuat_korelasi(r)} & {arah}")
-    sheets.append(Sheet(
-        "Korelasi",
-        ["Framework", "Platform", "Skenario", "n", "Pearson r", "p (Pearson)",
-         "Spearman rho", "p (Spearman)", "Kekuatan & Arah", "Keterangan"],
-        baris, [14, 11, 11, 6, 11, 14, 13, 14, 18, 11],
-        ["Korelasi dihitung antara CPU rata-rata dan memori rata-rata pada 33 ulangan di dalam "
-         "setiap sel, bukan lintas sel, agar perbedaan platform dan framework tidak menimbulkan "
-         "korelasi semu.",
-         "Kekuatan: < 0,20 Very Weak; < 0,40 Weak; < 0,60 Moderate; < 0,80 Strong; >= 0,80 Very Strong.",
-         "Pearson mengukur hubungan linear, Spearman mengukur hubungan monoton pada peringkat "
-         "sehingga tahan terhadap pencilan."],
-        "Tabel VIII — Korelasi Pearson dan Spearman"))
+        "Uji Berpasangan",
+        ["Platform", "Skenario", "Metrik", "Satuan", "n", "Normalitas (FL / RN)", "Kelompok",
+         "Uji", "Mean Flutter", "Mean React Native", "Statistik uji", "p-value",
+         "Efek (d atau r)", "Kategori efek", "Statistical Power", "Keterangan",
+         "Signifikan Bonferroni", "Rata-rata selisih", "SD selisih", "CI 95% bawah",
+         "CI 95% atas", "Flutter lebih rendah"],
+        baris, [11, 11, 9, 8, 5, 18, 10, 10, 13, 16, 18, 14, 14, 13, 15, 11, 18, 16, 11, 13, 12, 18],
+        ["H0: tidak ada perbedaan antara kedua kelompok berpasangan. H1: ada perbedaan.",
+         "Pemilihan uji: kedua kelompok normal (Shapiro-Wilk) -> P, uji t berpasangan; "
+         "salah satu tidak normal -> NP, Wilcoxon signed-rank.",
+         "Wilcoxon: Z asimtotik dengan koreksi ties, tanpa koreksi kontinuitas (sama dengan SPSS); "
+         "selisih nol tidak diikutkan.",
+         "Efek: uji t -> Cohen's d_z = rata-rata selisih / SD selisih (S >= 0,2; M >= 0,5; L >= 0,8); "
+         "Wilcoxon -> r = |Z| / akar(N), N = jumlah pasangan (S >= 0,1; M >= 0,3; L >= 0,5).",
+         "Statistical power (post hoc) hanya untuk uji t: NORM.S.DIST(|d_z| x akar(n) - 1,96).",
+         "Selisih dihitung Flutter - React Native. Signifikan Bonferroni: p < 0,05 / 8 = 0,00625.",
+         "Kolom Flutter lebih rendah = jumlah pasangan kata kunci dengan nilai Flutter < React Native."],
+        "Tabel V — Uji Berpasangan dan Ukuran Efek"))
 
     sheets.insert(0, sheet_rumus(contoh))
 
-    # ---------------- berkas siap-verifikasi untuk JASP/SPSS ----------------
-    # Format lebar: tiap pasangan Flutter-React Native jadi dua kolom berdampingan
-    # sehingga dapat langsung dipakai sebagai Paired Samples T-Test.
-    kode_p = {"Android": "AND", "iOS": "IOS"}
-    kode_s = {"Search": "SEARCH", "Sorting": "SORT"}
-    kode_m = {"cpu_avg": "CPU", "mem_avg": "MEM"}
-    judul_j, kolom_j = ["Ulangan"], []
-    for p_, s_ in kondisi:
-        for m, _, sat in METRIK:
-            for app, kode_a in (("Flutter", "FL"), ("React Native", "RN")):
-                judul_j.append(f"{kode_p[p_]}_{kode_s[s_]}_{kode_m[m]}_{kode_a}")
-                kolom_j.append(sel[(app, p_, s_)][m])
-    nomor_semua = sorted(set().union(*(set(d) for d in kolom_j)))
-    baris_j = [[no] + [d.get(no) for d in kolom_j] for no in nomor_semua]
-    tulis_xlsx(os.path.join(BASE, "data", "Data-JASP.xlsx"), [Sheet(
-        "Data", judul_j, baris_j, [9] + [15] * len(kolom_j),
-        ["Format lebar untuk verifikasi silang di JASP, SPSS, atau perangkat lunak statistik lain.",
-         "Tiap dua kolom berdampingan (…_FL dan …_RN) adalah satu pasangan uji: baris ke-NN pada "
-         "kedua kolom berasal dari kata kunci yang sama.",
-         "Di JASP: buka berkas ini, pilih T-Tests > Paired Samples T-Test, pasangkan kolom _FL "
-         "dengan _RN, lalu centang Wilcoxon, Effect size (Cohen's d), dan Normality (Shapiro-Wilk).",
-         "Satuan: kolom CPU dalam persen, kolom MEM dalam megabyte."],
-        "Data Format Lebar — Bahan Verifikasi Silang")])
-
-    keluar = os.path.join(BASE, "data", "Analisis-Statistik.xlsx")
+    keluar = os.path.join(BASE, "data", "Analisis-Statistik_program.xlsx")
     tulis_xlsx(keluar, sheets)
     print("\n\nKeterangan: Sd = significantly different (p < 0,05) · NS = not significant")
     print("            S = small · M = medium · L = large (Cohen, 1988)")
     print(f"\nTersimpan: {keluar}")
-    print("           6 sheet: Rumus, Deskriptif, Normalitas, Boxplot, UjiBerpasangan, Korelasi")
-    print(f"           {os.path.join(BASE, 'data', 'Data-JASP.xlsx')}")
-    print("           format lebar untuk verifikasi silang di JASP atau SPSS")
-
+    print("           5 sheet: Rumus, Deskriptif, Normalitas, Boxplot, Uji Berpasangan")
+    print("           (data/Analisis-Statistik.xlsx yang diverifikasi SPSS tidak disentuh)")
 
 if __name__ == "__main__":
     main()

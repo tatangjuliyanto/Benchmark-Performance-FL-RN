@@ -27,8 +27,7 @@ benchmark/
   trace-average.py     olah .trace iOS             -> data/<kode>.csv
   summarize.sh         ringkasan satu ulangan      (Android & iOS)
   rekap.sh             gabung semua ulangan        -> data/rekap.csv + data/Rekap.xlsx
-  uji-statistik.py     analisis statistik lengkap  -> data/Analisis-Statistik.xlsx
-                                                   + data/Data-JASP.xlsx (format lebar)
+  uji-statistik.py     analisis statistik lengkap  -> data/Analisis-Statistik_program.xlsx
   boxplot.py           gambar boxplot              -> figur/*.svg
   tulis_xlsx.py        penulis .xlsx tanpa pustaka luar (dipakai uji-statistik.py)
   data/                CSV per ulangan + workbook hasil
@@ -188,7 +187,7 @@ berdasarkan nama proses.
 
 ```bash
 ./rekap.sh          # satu baris per ulangan -> data/rekap.csv + data/Rekap.xlsx
-./uji-statistik.py  # analisis statistik     -> data/Analisis-Statistik.xlsx
+./uji-statistik.py  # analisis statistik     -> data/Analisis-Statistik_program.xlsx
 ./boxplot.py        # gambar boxplot         -> figur/*.svg
 ```
 
@@ -199,15 +198,23 @@ jadi aman dijalankan kapan saja untuk memantau kemajuan.
 dibuka tanpa masalah pemisah desimal. `data/rekap.csv` tetap dipertahankan
 karena itulah berkas yang dibaca `uji-statistik.py` dan `boxplot.py`.
 
-`uji-statistik.py` menghasilkan enam sheet, dan sheet pertamanya **Rumus** memuat rumus, kegunaan satu baris, dan contoh angka nyata untuk tiap istilah yang dipakai di sheet lainnya:
+`uji-statistik.py` menulis `data/Analisis-Statistik_program.xlsx` berisi lima sheet.
+Berkasnya sengaja dipisah dari `data/Analisis-Statistik.xlsx`, yaitu workbook yang sudah
+disunting manual dan diverifikasi silang dengan SPSS, supaya menjalankan skrip tidak menimpanya.
 
-- **agregat.csv** — per sel: `n`, rata-rata, simpangan baku, dan selang
-  kepercayaan 95% untuk CPU dan memori
-- **uji-t.csv** — uji t Welch Flutter vs React Native untuk tiap platform dan
-  skenario, lengkap dengan `t`, `df`, `p`, Cohen's d, dan penilaian besar efek
+- **Rumus** — rumus, kegunaan, dan contoh angka nyata untuk tiap istilah
+- **Deskriptif** — n, mean, simpangan baku, dan margin of error (z = 1,96) per sel
+- **Normalitas** — uji Shapiro-Wilk (algoritma Royston) per kelompok
+- **Boxplot** — ringkasan lima angka dan jumlah pencilan (kriteria Tukey)
+- **Uji Berpasangan** — uji dipilih per pasangan dari hasil normalitas:
+  kedua kelompok normal (P) memakai uji t berpasangan dengan Cohen's d_z dan
+  statistical power; selebihnya (NP) memakai Wilcoxon signed-rank (Z asimtotik,
+  koreksi ties, tanpa koreksi kontinuitas, sama dengan SPSS) dengan ukuran efek
+  r = |Z| / akar(N). Disertai selang kepercayaan 95% selisih, uji Bonferroni
+  (alpha 0,05/8), dan jumlah pasangan tempat Flutter lebih rendah.
 
-Angka utama untuk tabel skripsi: **`cpu_mean ± cpu_sd`** dan **`mem_mean ± mem_sd`**,
-dengan nilai `p` dari uji t sebagai pendukung.
+Korelasi tidak lagi dihitung (Revisi 5). Hasil skrip identik dengan sheet
+"Uji Berpasangan" yang telah diverifikasi dengan SPSS.
 
 ## Skala CPU
 
